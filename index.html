@@ -2830,7 +2830,8 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
     <section id="tab-contrato-ddc" class="tab-panel" style="max-width: 100%;">
       <div class="page-header" style="margin-bottom: 1rem;">
         <h2>Contrato DDC — Documento Descritivo de Crédito (Editável)</h2>
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-success" id="btnCopyDdcSignatureFrame">Copiar HTML p/ Assinatura</button>
           <button type="button" class="btn btn-outline" id="btnPrintDdcFrame">Imprimir / Salvar PDF</button>
           <button type="button" class="btn btn-primary" id="btnFullscreenDdcFrame">Tela Cheia</button>
         </div>
@@ -3435,6 +3436,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         <div class=&quot;ed-actions&quot;>
             <button type=&quot;button&quot; class=&quot;ed-btn ed-btn-outline&quot; id=&quot;btnAutoCalcSummary&quot;>Auto-Calcular Economia</button>
             <button type=&quot;button&quot; class=&quot;ed-btn ed-btn-outline&quot; id=&quot;btnResetDdc&quot;>Restaurar Padrão</button>
+            <button type=&quot;button&quot; class=&quot;ed-btn ed-btn-primary ed-btn-full&quot; id=&quot;btnCopyDdcSignature&quot; style=&quot;background: #059669;&quot;>Copiar HTML p/ Assinatura</button>
             <button type=&quot;button&quot; class=&quot;ed-btn ed-btn-primary ed-btn-full&quot; id=&quot;btnPrintDdcBottom&quot;>Imprimir / Salvar PDF (A4)</button>
         </div>
     </div>
@@ -4138,6 +4140,15 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
     document.getElementById('btnPrintDdc').addEventListener('click', triggerPrint);
     document.getElementById('btnPrintDdcBottom').addEventListener('click', triggerPrint);
 
+    const btnCopySig = document.getElementById('btnCopyDdcSignature');
+    if (btnCopySig) {
+        btnCopySig.addEventListener('click', () => {
+            if (window.parent && typeof window.parent.copyDdcFrameForSignature === 'function' && window.frameElement) {
+                window.parent.copyDdcFrameForSignature(window.frameElement.id, btnCopySig);
+            }
+        });
+    }
+
     const sidebarEl = document.getElementById('editorSidebar');
     const setSidebarCollapsed = (collapsed) => {
         sidebarEl.classList.toggle('is-collapsed', collapsed);
@@ -4163,7 +4174,8 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
     <section id="tab-contrato-ddc-pine" class="tab-panel" style="max-width: 100%;">
       <div class="page-header" style="margin-bottom: 1rem;">
         <h2>Contrato DDC — Banco PINE (Editável)</h2>
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-success" id="btnCopyDdcPineSignatureFrame">Copiar HTML p/ Assinatura</button>
           <button type="button" class="btn btn-outline" id="btnPrintDdcPineFrame">Imprimir / Salvar PDF</button>
           <button type="button" class="btn btn-primary" id="btnFullscreenDdcPineFrame">Tela Cheia</button>
         </div>
@@ -4766,6 +4778,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         &lt;div class=&quot;ed-actions&quot;&gt;
             &lt;button type=&quot;button&quot; class=&quot;ed-btn ed-btn-outline&quot; id=&quot;btnAutoCalcSummary&quot;&gt;Auto-Calcular Economia&lt;/button&gt;
             &lt;button type=&quot;button&quot; class=&quot;ed-btn ed-btn-outline&quot; id=&quot;btnResetDdc&quot;&gt;Restaurar Padrão&lt;/button&gt;
+            &lt;button type=&quot;button&quot; class=&quot;ed-btn ed-btn-primary ed-btn-full&quot; id=&quot;btnCopyDdcSignature&quot; style=&quot;background: #059669;&quot;&gt;Copiar HTML p/ Assinatura&lt;/button&gt;
             &lt;button type=&quot;button&quot; class=&quot;ed-btn ed-btn-primary ed-btn-full&quot; id=&quot;btnPrintDdcBottom&quot;&gt;Imprimir / Salvar PDF (A4)&lt;/button&gt;
         &lt;/div&gt;
     &lt;/div&gt;
@@ -5532,6 +5545,15 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
     };
     document.getElementById(&#x27;btnPrintDdc&#x27;).addEventListener(&#x27;click&#x27;, triggerPrint);
     document.getElementById(&#x27;btnPrintDdcBottom&#x27;).addEventListener(&#x27;click&#x27;, triggerPrint);
+
+    const btnCopySig = document.getElementById(&#x27;btnCopyDdcSignature&#x27;);
+    if (btnCopySig) {
+        btnCopySig.addEventListener(&#x27;click&#x27;, () =&gt; {
+            if (window.parent &amp;&amp; typeof window.parent.copyDdcFrameForSignature === &#x27;function&#x27; &amp;&amp; window.frameElement) {
+                window.parent.copyDdcFrameForSignature(window.frameElement.id, btnCopySig);
+            }
+        });
+    }
 
     const sidebarEl = document.getElementById(&#x27;editorSidebar&#x27;);
     const setSidebarCollapsed = (collapsed) =&gt; {
@@ -7393,7 +7415,403 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         });
       }
 
-      // Controles de impressão e tela cheia do Contrato DDC
+      // Cópia adaptada do DDC para colagem em aba/editor de assinatura (sem estouro horizontal)
+      function extractCssUrl(val) {
+        const match = String(val || '').match(/url\((['"]?)(.*?)\1\)/i);
+        return match ? match[2] : '';
+      }
+
+      function svgToPngDataUrl(svgEl, width = 296, height = 84) {
+        return new Promise((resolve) => {
+          try {
+            const clone = svgEl.cloneNode(true);
+            clone.setAttribute('width', String(width));
+            clone.setAttribute('height', String(height));
+            if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            const svgStr = new XMLSerializer().serializeToString(clone);
+            const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                resolve(canvas.toDataURL('image/png'));
+              } catch (_) {
+                resolve('');
+              }
+            };
+            img.onerror = () => resolve('');
+            img.src = svgUrl;
+          } catch (_) {
+            resolve('');
+          }
+        });
+      }
+
+      async function buildSignatureReadyDdcHtml(doc) {
+        const root = doc.getElementById('document-root');
+        if (!root) return null;
+
+        const rootStyle = doc.defaultView.getComputedStyle(doc.documentElement);
+        const theme = {
+          navyPrimary: rootStyle.getPropertyValue('--color-navy-primary').trim() || '#0B2545',
+          navySecondary: rootStyle.getPropertyValue('--color-navy-secondary').trim() || '#133C6E',
+          navyTint: rootStyle.getPropertyValue('--color-navy-tint').trim() || '#F1F5F9',
+          textMain: rootStyle.getPropertyValue('--color-text-main').trim() || '#0F172A',
+          textMuted: rootStyle.getPropertyValue('--color-text-muted').trim() || '#475569',
+          borderThin: rootStyle.getPropertyValue('--color-border-thin').trim() || '#94A3B8',
+          borderLight: rootStyle.getPropertyValue('--color-border-light').trim() || '#CBD5E1'
+        };
+
+        let logoUrl = extractCssUrl(rootStyle.getPropertyValue('--cfg-company-logo'));
+        let svgLogoFallback = null;
+        if (!logoUrl) {
+          const liveSvg = root.querySelector('.c-ddc-header__logo-svg');
+          if (liveSvg) {
+            logoUrl = await svgToPngDataUrl(liveSvg, 296, 84);
+            if (!logoUrl) svgLogoFallback = liveSvg.cloneNode(true);
+          }
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.setAttribute(
+          'style',
+          `width:100%;max-width:100%;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:${theme.textMain};background-color:#FFFFFF;line-height:1.25;`
+        );
+        wrapper.innerHTML = root.innerHTML;
+
+        wrapper.querySelectorAll('.c-watermark').forEach((el) => el.remove());
+
+        const wrapCellCss = 'box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;white-space:normal;';
+        const fixedTableCss = 'width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;box-sizing:border-box;';
+
+        wrapper.querySelectorAll('.l-page-a4').forEach((page, idx, list) => {
+          const mb = idx < list.length - 1 ? '14px' : '0';
+          page.setAttribute(
+            'style',
+            `width:100%;max-width:100%;box-sizing:border-box;background-color:#FFFFFF;color:${theme.textMain};margin:0 0 ${mb} 0;padding:4px;font-family:Arial,Helvetica,sans-serif;`
+          );
+        });
+
+        wrapper.querySelectorAll('.l-content-layer').forEach((layer) => {
+          layer.setAttribute('style', 'width:100%;max-width:100%;box-sizing:border-box;display:block;');
+        });
+
+        wrapper.querySelectorAll('.c-ddc-header').forEach((hdr) => {
+          hdr.setAttribute(
+            'style',
+            `${fixedTableCss}border-bottom:2px solid ${theme.navyPrimary};margin-bottom:6px;`
+          );
+          const row = hdr.querySelector('tr');
+          if (!row) return;
+          const cells = row.querySelectorAll('td');
+          if (cells.length < 2) return;
+
+          const leftTd = cells[0];
+          const rightTd = cells[1];
+          const brandEl = leftTd.querySelector('.c-ddc-header__brand');
+
+          const tdLogo = document.createElement('td');
+          tdLogo.setAttribute('style', `width:22%;vertical-align:middle;padding:0 6px 5px 0;${wrapCellCss}`);
+          if (logoUrl) {
+            const img = document.createElement('img');
+            img.src = logoUrl;
+            img.alt = 'Logo';
+            img.setAttribute('style', 'display:block;width:100%;max-width:125px;height:auto;max-height:38px;object-fit:contain;');
+            tdLogo.appendChild(img);
+          } else if (svgLogoFallback) {
+            const svgClone = svgLogoFallback.cloneNode(true);
+            svgClone.setAttribute('style', 'display:block;width:100%;max-width:125px;height:auto;max-height:38px;');
+            tdLogo.appendChild(svgClone);
+          }
+
+          const tdBrand = document.createElement('td');
+          tdBrand.setAttribute(
+            'style',
+            `width:42%;vertical-align:middle;border-left:1px solid ${theme.borderThin};padding:0 6px 5px 8px;${wrapCellCss}`
+          );
+          if (brandEl) {
+            const bankTarget = brandEl.querySelector('.c-ddc-header__bank-target');
+            const companySub = brandEl.querySelector('.c-ddc-header__company-sub');
+            if (bankTarget) {
+              bankTarget.setAttribute(
+                'style',
+                `font-size:9px;font-weight:800;color:${theme.navyPrimary};text-transform:uppercase;line-height:1.2;${wrapCellCss}`
+              );
+            }
+            if (companySub) {
+              companySub.setAttribute(
+                'style',
+                `font-size:8px;font-weight:600;color:${theme.textMuted};text-transform:uppercase;line-height:1.2;margin-top:2px;${wrapCellCss}`
+              );
+            }
+            while (brandEl.firstChild) tdBrand.appendChild(brandEl.firstChild);
+          }
+
+          rightTd.setAttribute(
+            'style',
+            `width:36%;vertical-align:middle;text-align:right;padding:0 0 5px 6px;${wrapCellCss}`
+          );
+          const docTitle = rightTd.querySelector('.c-ddc-header__doc-title');
+          const docMeta = rightTd.querySelector('.c-ddc-header__doc-meta');
+          if (docTitle) {
+            docTitle.setAttribute(
+              'style',
+              `font-size:10.5px;font-weight:800;color:${theme.navyPrimary};line-height:1.2;${wrapCellCss}`
+            );
+          }
+          if (docMeta) {
+            docMeta.setAttribute(
+              'style',
+              `font-size:8px;font-weight:600;color:${theme.textMuted};line-height:1.2;margin-top:2px;${wrapCellCss}`
+            );
+          }
+
+          row.innerHTML = '';
+          row.appendChild(tdLogo);
+          row.appendChild(tdBrand);
+          row.appendChild(rightTd);
+        });
+
+        wrapper.querySelectorAll('.c-sec-bar').forEach((bar) => {
+          bar.setAttribute(
+            'style',
+            `width:100%;max-width:100%;box-sizing:border-box;display:block;background-color:${theme.navyPrimary};color:#FFFFFF;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;padding:4px 6px;margin-top:6px;margin-bottom:0;${wrapCellCss}`
+          );
+        });
+
+        wrapper.querySelectorAll('.l-content-layer > table').forEach((tbl) => {
+          const cls = tbl.className || '';
+          if (
+            cls.includes('c-ddc-header') ||
+            cls.includes('c-field-grid') ||
+            cls.includes('c-data-table') ||
+            cls.includes('c-schedule-table') ||
+            cls.includes('c-ddc-footer')
+          ) {
+            return;
+          }
+          tbl.setAttribute('style', `${fixedTableCss}margin-bottom:6px;`);
+          Array.from(tbl.rows).forEach((r) => {
+            Array.from(r.cells).forEach((cell) => {
+              const w = cell.style.width ? `width:${cell.style.width};` : '';
+              const pr = cell.style.paddingRight ? `padding-right:${cell.style.paddingRight};` : '';
+              cell.setAttribute('style', `${w}${pr}vertical-align:top;${wrapCellCss}`);
+              cell.querySelectorAll('div').forEach((d) => {
+                if (!d.className) {
+                  d.setAttribute(
+                    'style',
+                    `font-size:8px;color:${theme.textMuted};line-height:1.25;border:1px solid ${theme.borderThin};padding:4px 6px;${wrapCellCss}`
+                  );
+                }
+              });
+            });
+          });
+        });
+
+        wrapper.querySelectorAll('.c-field-grid').forEach((tbl) => {
+          const mb = tbl.style.marginBottom || '6px';
+          tbl.setAttribute('style', `${fixedTableCss}margin-bottom:${mb};`);
+          tbl.querySelectorAll('td').forEach((td) => {
+            const w = td.style.width ? `width:${td.style.width};` : '';
+            td.setAttribute(
+              'style',
+              `${w}border:1px solid ${theme.borderThin};padding:3px 5px;vertical-align:top;${wrapCellCss}`
+            );
+          });
+        });
+
+        wrapper.querySelectorAll('.c-lbl').forEach((lbl) => {
+          lbl.setAttribute(
+            'style',
+            `display:block;font-size:7.5px;font-weight:600;color:${theme.textMuted};text-transform:uppercase;line-height:1.15;margin-bottom:2px;${wrapCellCss}`
+          );
+        });
+
+        wrapper.querySelectorAll('.c-val').forEach((val) => {
+          val.setAttribute(
+            'style',
+            `display:block;font-size:9.5px;font-weight:700;color:${theme.textMain};line-height:1.2;${wrapCellCss}`
+          );
+        });
+
+        wrapper.querySelectorAll('.c-data-table').forEach((tbl) => {
+          tbl.setAttribute('style', `${fixedTableCss}font-size:8.5px;margin-bottom:0;`);
+          tbl.querySelectorAll('th').forEach((th) => {
+            const w = th.style.width ? `width:${th.style.width};` : '';
+            const align = th.classList.contains('u-right') ? 'right' : 'left';
+            th.setAttribute(
+              'style',
+              `${w}background-color:${theme.navyTint};color:${theme.navyPrimary};font-weight:700;font-size:8px;text-transform:uppercase;border:1px solid ${theme.borderThin};padding:3px 4px;text-align:${align};${wrapCellCss}`
+            );
+          });
+          tbl.querySelectorAll('td').forEach((td) => {
+            const tr = td.closest('tr');
+            const isHi = tr && tr.classList.contains('is-highlight');
+            const align = td.classList.contains('u-right') ? 'right' : 'left';
+            const pl = td.style.paddingLeft ? `padding-left:10px;` : '';
+            const bg = isHi ? `background-color:${theme.navyTint};font-weight:700;` : '';
+            td.setAttribute(
+              'style',
+              `border:1px solid ${theme.borderThin};padding:2.5px 4px;${pl}color:${theme.textMain};font-size:8.5px;text-align:${align};${bg}${wrapCellCss}`
+            );
+          });
+        });
+
+        wrapper.querySelectorAll('.c-legal-box').forEach((box) => {
+          box.removeAttribute('contenteditable');
+          box.removeAttribute('spellcheck');
+          box.removeAttribute('title');
+          box.setAttribute(
+            'style',
+            `width:100%;max-width:100%;border:1px solid ${theme.borderThin};border-left:3px solid ${theme.navyPrimary};padding:5px 8px;margin-bottom:6px;font-size:8.5px;line-height:1.35;color:${theme.textMain};text-align:justify;${wrapCellCss}`
+          );
+          box.querySelectorAll('p').forEach((p, idx, ps) => {
+            p.setAttribute('style', `margin:0 0 ${idx < ps.length - 1 ? '3px' : '0'} 0;`);
+          });
+          box.querySelectorAll('strong').forEach((st) => {
+            st.setAttribute('style', `color:${theme.navyPrimary};`);
+          });
+        });
+
+        wrapper.querySelectorAll('.c-schedule-table').forEach((tbl) => {
+          tbl.setAttribute('style', `${fixedTableCss}font-size:7.5px;`);
+          tbl.querySelectorAll('th').forEach((th) => {
+            const w = th.style.width ? `width:${th.style.width};` : '';
+            const isSub = th.classList.contains('sub-col');
+            const bg = isSub ? theme.navySecondary : theme.navyPrimary;
+            const fs = isSub ? '7px' : '7.5px';
+            th.setAttribute(
+              'style',
+              `${w}background-color:${bg};color:#FFFFFF;font-weight:700;font-size:${fs};text-transform:uppercase;border:1px solid ${theme.navyPrimary};padding:2px 1px;text-align:center;line-height:1.1;${wrapCellCss}`
+            );
+          });
+          tbl.querySelectorAll('td').forEach((td) => {
+            const align = td.classList.contains('u-right')
+              ? 'right'
+              : (td.classList.contains('u-center') ? 'center' : 'left');
+            td.setAttribute(
+              'style',
+              `border:1px solid ${theme.borderLight};padding:2px 2px;color:${theme.textMain};font-size:7.5px;line-height:1.1;text-align:${align};${wrapCellCss}`
+            );
+          });
+        });
+
+        wrapper.querySelectorAll('.c-legend-box').forEach((leg) => {
+          leg.setAttribute(
+            'style',
+            `width:100%;max-width:100%;border:1px solid ${theme.borderThin};padding:4px 6px;margin-top:6px;font-size:7.5px;line-height:1.3;color:${theme.textMuted};${wrapCellCss}`
+          );
+          leg.querySelectorAll('strong').forEach((st) => {
+            st.setAttribute('style', `color:${theme.navyPrimary};`);
+          });
+        });
+
+        wrapper.querySelectorAll('.c-ddc-footer').forEach((ftr) => {
+          ftr.setAttribute(
+            'style',
+            `${fixedTableCss}border-top:1px solid ${theme.borderThin};margin-top:8px;font-size:8px;color:${theme.textMuted};`
+          );
+          ftr.querySelectorAll('td').forEach((td) => {
+            const w = td.style.width ? `width:${td.style.width};` : '';
+            const isNum = td.classList.contains('js-page-num');
+            const extra = isNum ? `text-align:right;font-weight:700;color:${theme.navyPrimary};` : '';
+            td.setAttribute('style', `${w}padding-top:4px;vertical-align:middle;${extra}${wrapCellCss}`);
+          });
+        });
+
+        wrapper.querySelectorAll('[class]').forEach((el) => el.removeAttribute('class'));
+
+        return {
+          html: wrapper.outerHTML,
+          text: (wrapper.innerText || wrapper.textContent || '').trim()
+        };
+      }
+
+      async function copyRichHtmlToClipboard(html, plainText) {
+        if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem === 'function') {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                'text/html': new Blob([html], { type: 'text/html' }),
+                'text/plain': new Blob([plainText], { type: 'text/plain' })
+              })
+            ]);
+            return true;
+          } catch (_) {
+            // Fallback via seleção DOM + execCommand('copy')
+          }
+        }
+
+        const host = document.createElement('div');
+        host.setAttribute('contenteditable', 'true');
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;width:700px;opacity:0;pointer-events:none;';
+        host.innerHTML = html;
+        document.body.appendChild(host);
+
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(host);
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } finally {
+          sel.removeAllRanges();
+          host.remove();
+        }
+        return ok;
+      }
+
+      async function copyDdcFrameForSignature(frameId, triggerBtn) {
+        try {
+          const frame = document.getElementById(frameId);
+          if (!frame || !frame.contentDocument) {
+            showToast('Não foi possível acessar o contrato DDC.');
+            return;
+          }
+          const payload = await buildSignatureReadyDdcHtml(frame.contentDocument);
+          if (!payload) {
+            showToast('Documento DDC ainda não está carregado.');
+            return;
+          }
+          const ok = await copyRichHtmlToClipboard(payload.html, payload.text);
+          if (!ok) {
+            showToast('Falha ao copiar para a área de transferência.');
+            return;
+          }
+          if (triggerBtn) {
+            const origText = triggerBtn.dataset.origLabel || triggerBtn.textContent;
+            triggerBtn.dataset.origLabel = origText;
+            triggerBtn.textContent = '✓ Copiado p/ Assinatura!';
+            setTimeout(() => {
+              triggerBtn.textContent = origText;
+            }, 2400);
+          }
+          showToast('DDC copiado! Cole (Ctrl+V) na aba de assinatura.');
+        } catch (err) {
+          console.error('Erro ao copiar DDC para assinatura:', err);
+          showToast('Erro ao copiar HTML do DDC para assinatura.');
+        }
+      }
+      window.copyDdcFrameForSignature = copyDdcFrameForSignature;
+
+      // Controles de impressão, cópia e tela cheia do Contrato DDC
+      const btnCopyDdcSigFrame = document.getElementById('btnCopyDdcSignatureFrame');
+      if (btnCopyDdcSigFrame) {
+        btnCopyDdcSigFrame.addEventListener('click', () => copyDdcFrameForSignature('ddcContractFrame', btnCopyDdcSigFrame));
+      }
+
+      const btnCopyDdcPineSigFrame = document.getElementById('btnCopyDdcPineSignatureFrame');
+      if (btnCopyDdcPineSigFrame) {
+        btnCopyDdcPineSigFrame.addEventListener('click', () => copyDdcFrameForSignature('ddcContractFramePine', btnCopyDdcPineSigFrame));
+      }
+
       // Controles de impressão e tela cheia do Contrato DDC — Banco PINE
       const btnPrintDdcPine = document.getElementById('btnPrintDdcPineFrame');
       if (btnPrintDdcPine) {
