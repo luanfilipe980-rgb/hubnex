@@ -1183,19 +1183,26 @@
         </p>
 
         <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-          <button type="button" class="btn btn-primary" id="btnExportJson">
-            Baixar Backup Completo + Todos os PDFs (.JSON)
+          <button type="button" class="btn btn-primary" id="btnExportZip">
+            Baixar Backup Completo em .ZIP (Recomendado)
+          </button>
+
+          <button type="button" class="btn btn-outline" id="btnExportJson">
+            Baixar Backup (.JSON)
           </button>
 
           <label class="btn btn-outline" style="cursor: pointer; margin: 0;">
-            Restaurar Backup (.JSON)
-            <input type="file" id="inputImportJson" accept=".json" style="display: none;" />
+            Restaurar Backup (.ZIP ou .JSON)
+            <input type="file" id="inputImportJson" accept=".json,.zip,application/json,application/zip" style="display: none;" />
           </label>
 
           <button type="button" class="btn btn-danger-ghost" id="btnClearAllData" style="margin-left: auto;">
             Apagar Toda a Base Local
           </button>
         </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.75rem;">
+          O backup em <strong>.ZIP</strong> separa o arquivo <code>dados-clientes.json</code> dos arquivos <strong>.PDF</strong> reais (sem corromper nem inflar o JSON). A restauração aceita tanto <strong>.ZIP</strong> quanto <strong>.JSON</strong>.
+        </p>
       </div>
     </section>
 
@@ -6220,12 +6227,12 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         if (!item) return null;
         if (typeof item === 'string') {
           const cleanName = item.split('/').pop() || 'documento.pdf';
-          return { pdfId: item, fileName: cleanName };
+          return { pdfId: String(item), fileName: cleanName };
         }
         if (typeof item === 'object') {
-          const fileName = item.fileName || item.file_name || item.name || 'documento.pdf';
-          const pdfId = item.pdfId || item.id || fileName;
-          return { pdfId, fileName };
+          const fileName = String(item.fileName || item.file_name || item.name || 'documento.pdf');
+          const rawId = item.pdfId ?? item.id ?? fileName;
+          return { pdfId: String(rawId), fileName };
         }
         return null;
       };
@@ -6236,9 +6243,12 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         const signedDateRaw = raw.signedDate ?? raw.closing_date ?? '';
         const signedDate = typeof signedDateRaw === 'string' ? signedDateRaw.slice(0, 10) : '';
         const pdfList = Array.isArray(raw.pdf_paths) ? raw.pdf_paths.map(normalizePdfItem).filter(Boolean) : [];
+        const normalizedId = raw.id !== undefined && raw.id !== null && String(raw.id).trim() !== ''
+          ? String(raw.id)
+          : ('cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
         return {
           ...raw,
-          id: raw.id,
+          id: normalizedId,
           name: String(raw.name ?? raw.full_name ?? '').trim(),
           cpf: raw.cpf ?? '',
           phone: raw.phone ?? '',
@@ -6283,11 +6293,13 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         const savedItems = [];
         for (const file of filesArray) {
           const pdfId = 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          const buffer = await file.arrayBuffer();
+          const detachedBlob = new Blob([buffer], { type: 'application/pdf' });
           await savePdfRecordToIdb({
             pdfId,
             clientId: String(clientId),
             fileName: file.name,
-            blob: file,
+            blob: detachedBlob,
             savedAt: new Date().toISOString()
           });
           savedItems.push({ pdfId, fileName: file.name });
@@ -6450,7 +6462,9 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
       };
 
       document.getElementById('cMultiPdfInput').addEventListener('change', (e) => {
-        const files = Array.from(e.target.files).filter(f => f.type === 'application/pdf');
+        const files = Array.from(e.target.files).filter(
+          f => f.type === 'application/pdf' || (f.name && f.name.toLowerCase().endsWith('.pdf'))
+        );
         if (files.length === 0) return;
 
         pendingFiles.push(...files);
@@ -6756,91 +6770,560 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
       document.getElementById('cPhone').addEventListener('input', (e) => maskPhone(e.target));
 
       // --- BACKUP & RESTAURAÇÃO ---
-      const blobToBase64 = (blob) => new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(blob);
-      });
-
-      const base64ToBlob = async (dataUrl) => {
-        const res = await fetch(dataUrl);
-        return await res.blob();
-      };
-
-      document.getElementById('btnExportJson').addEventListener('click', async () => {
-        showToast('Empacotando clientes e todos os PDFs...');
-        const allPdfs = await getAllPdfs();
-        const serializedPdfs = [];
-
-        for (const item of allPdfs) {
-          const base64 = await blobToBase64(item.blob);
-          serializedPdfs.push({
-            pdfId: item.pdfId,
-            clientId: String(item.clientId),
-            fileName: item.fileName,
-            savedAt: item.savedAt,
-            base64
-          });
-        }
-
-        const payload = {
-          exportedAt: new Date().toISOString(),
-          clients,
-          pdfs: serializedPdfs
-        };
-
-        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const triggerBlobDownload = (blob, fileName) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `backup-multi-pdfs-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
-        showToast('Backup completo exportado!');
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      };
+
+      const safeBase64ToBlob = (base64Str, mimeType = 'application/pdf') => {
+        if (!base64Str || typeof base64Str !== 'string') {
+          throw new Error('Conteúdo Base64 do PDF inválido ou vazio.');
+        }
+        const cleanBase64 = base64Str.includes(',')
+          ? base64Str.split(',')[1].replace(/\s/g, '')
+          : base64Str.replace(/\s/g, '');
+
+        const byteChars = atob(cleanBase64);
+        const bytes = new Uint8Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          bytes[i] = byteChars.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: mimeType });
+      };
+
+      const safeBlobToBase64 = (blob) => {
+        return new Promise((resolve, reject) => {
+          if (!(blob instanceof Blob)) {
+            reject(new Error('Registro de PDF inválido (não é um Blob).'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error || new Error('Falha ao ler Blob do PDF.'));
+          reader.readAsDataURL(blob);
+        });
+      };
+
+      const buildClientPdfLookup = (clientsList) => {
+        const pdfIdToClientId = new Map();
+        const expectedPdfIds = new Set();
+        for (const c of clientsList) {
+          if (!c || !Array.isArray(c.pdf_paths)) continue;
+          const cid = String(c.id || '');
+          for (const rawItem of c.pdf_paths) {
+            const norm = normalizePdfItem(rawItem);
+            if (!norm || !norm.pdfId) continue;
+            expectedPdfIds.add(norm.pdfId);
+            if (cid && !pdfIdToClientId.has(norm.pdfId)) {
+              pdfIdToClientId.set(norm.pdfId, cid);
+            }
+          }
+        }
+        return { pdfIdToClientId, expectedPdfIds };
+      };
+
+      const countMissingLocalPdfs = (clientsList, localPdfs) => {
+        const { expectedPdfIds } = buildClientPdfLookup(clientsList);
+        const availableIds = new Set(localPdfs.filter(p => p && p.pdfId && p.blob).map(p => String(p.pdfId)));
+        let missing = 0;
+        for (const id of expectedPdfIds) {
+          if (!availableIds.has(id)) missing++;
+        }
+        return missing;
+      };
+
+      const writePdfRecordsAtomic = async (preparedRecords) => {
+        const db = await openPdfDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('Erro na transação IndexedDB.'));
+          tx.onabort = () => reject(tx.error || new Error('Transação IndexedDB abortada.'));
+
+          store.clear();
+          for (const rec of preparedRecords) {
+            store.put(rec);
+          }
+        });
+      };
+
+      // Utilitários ZIP 100% offline (sem dependências externas)
+      const getCrc32Table = (() => {
+        let table = null;
+        return () => {
+          if (table) return table;
+          table = new Uint32Array(256);
+          for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) {
+              c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            }
+            table[i] = c >>> 0;
+          }
+          return table;
+        };
+      })();
+
+      const crc32Bytes = (bytes) => {
+        const table = getCrc32Table();
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      };
+
+      const createZipBlob = (entries) => {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        const now = new Date();
+        const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+        const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+        for (const entry of entries) {
+          const nameBytes = encoder.encode(entry.name);
+          const dataBytes = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
+          const crc = crc32Bytes(dataBytes);
+          const size = dataBytes.length;
+
+          const localHeader = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHeader.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true); // UTF-8
+          lv.setUint16(8, 0, true); // STORE
+          lv.setUint16(10, dosTime, true);
+          lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          localHeader.set(nameBytes, 30);
+
+          localParts.push(localHeader, dataBytes);
+
+          const centralHeader = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(centralHeader.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true); // UTF-8
+          cv.setUint16(10, 0, true); // STORE
+          cv.setUint16(12, dosTime, true);
+          cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          centralHeader.set(nameBytes, 46);
+
+          centralParts.push(centralHeader);
+          offset += localHeader.length + size;
+        }
+
+        let centralSize = 0;
+        for (const ch of centralParts) centralSize += ch.length;
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      };
+
+      const inflateRawBytes = async (compressedBytes) => {
+        if (typeof DecompressionStream !== 'function') {
+          throw new Error('Este navegador não suporta descompressão DEFLATE nativa.');
+        }
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([compressedBytes]).stream().pipeThrough(ds);
+        const ab = await new Response(stream).arrayBuffer();
+        return new Uint8Array(ab);
+      };
+
+      const parseZipBuffer = async (arrayBuffer) => {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const decoder = new TextDecoder('utf-8');
+
+        let eocdOffset = -1;
+        const minOffset = Math.max(0, bytes.length - 65557);
+        for (let i = bytes.length - 22; i >= minOffset; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) {
+          throw new Error('Arquivo .ZIP inválido (cabeçalho final não encontrado).');
+        }
+
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+        const filesMap = new Map();
+
+        let ptr = cdOffset;
+        for (let idx = 0; idx < totalEntries; idx++) {
+          if (view.getUint32(ptr, true) !== 0x02014b50) {
+            throw new Error('Arquivo .ZIP corrompido no diretório central.');
+          }
+          const method = view.getUint16(ptr + 10, true);
+          const compSize = view.getUint32(ptr + 20, true);
+          const nameLen = view.getUint16(ptr + 28, true);
+          const extraLen = view.getUint16(ptr + 30, true);
+          const commentLen = view.getUint16(ptr + 32, true);
+          const localOffset = view.getUint32(ptr + 42, true);
+
+          const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+          ptr += 46 + nameLen + extraLen + commentLen;
+
+          if (fileName.endsWith('/')) continue;
+
+          if (view.getUint32(localOffset, true) !== 0x04034b50) {
+            throw new Error(`Entrada inválida no ZIP para "${fileName}".`);
+          }
+          const localNameLen = view.getUint16(localOffset + 26, true);
+          const localExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+          const compressedSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+          let contentBytes;
+          if (method === 0) {
+            contentBytes = compressedSlice;
+          } else if (method === 8) {
+            contentBytes = await inflateRawBytes(compressedSlice);
+          } else {
+            throw new Error(`Método de compressão ZIP (${method}) não suportado para "${fileName}".`);
+          }
+
+          filesMap.set(fileName, contentBytes);
+        }
+
+        return filesMap;
+      };
+
+      const sanitizeZipFileName = (name) => String(name || 'documento.pdf')
+        .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
+        .trim() || 'documento.pdf';
+
+      const applyRestoredBackup = async (importedClients, preparedRecords, skippedCount = 0) => {
+        const { expectedPdfIds } = buildClientPdfLookup(importedClients);
+        const existingLocalPdfs = await getAllPdfs();
+
+        if (preparedRecords.length === 0 && (expectedPdfIds.size > 0 || existingLocalPdfs.length > 0)) {
+          const proceed = confirm(
+            `Atenção: este arquivo de backup contém ${importedClients.length} cliente(s), mas 0 PDFs binários.\n` +
+            (expectedPdfIds.size > 0 ? `Os cadastros citam ${expectedPdfIds.size} PDF(s) que NÃO estão presentes neste arquivo.\n` : '') +
+            `Se continuar, quaisquer PDFs salvos atualmente neste navegador serão removidos.\n\nDeseja continuar mesmo assim?`
+          );
+          if (!proceed) return false;
+        }
+
+        await writePdfRecordsAtomic(preparedRecords);
+
+        clients = importedClients;
+        await saveDatabase();
+        if (typeof updateStorageQuotaDisplay === 'function') {
+          await updateStorageQuotaDisplay();
+        }
+
+        const missingAfter = countMissingLocalPdfs(clients, preparedRecords);
+        if (skippedCount > 0 || missingAfter > 0) {
+          alert(
+            `Backup restaurado: ${clients.length} cliente(s) e ${preparedRecords.length} PDF(s).\n` +
+            (skippedCount > 0 ? `• ${skippedCount} item(ns) de PDF inválido(s)/vazio(s) foram ignorados.\n` : '') +
+            (missingAfter > 0 ? `• ${missingAfter} PDF(s) citados nos clientes não tinham arquivo binário neste backup.` : '')
+          );
+        } else {
+          showToast(`Backup restaurado (${clients.length} clientes e ${preparedRecords.length} PDFs)!`);
+        }
+        return true;
+      };
+
+      // Exportar .ZIP (Recomendado: JSON limpo + arquivos PDF reais)
+      document.getElementById('btnExportZip').addEventListener('click', async () => {
+        try {
+          showToast('Gerando pacote .ZIP com clientes e PDFs reais...');
+          const allPdfs = await getAllPdfs();
+          const { pdfIdToClientId } = buildClientPdfLookup(clients);
+          const encoder = new TextEncoder();
+
+          const zipEntries = [];
+          const pdfManifest = [];
+          const usedPaths = new Set();
+          let skippedExport = 0;
+
+          for (const item of allPdfs) {
+            if (!item || !item.pdfId || !(item.blob instanceof Blob)) {
+              skippedExport++;
+              continue;
+            }
+            const pdfId = String(item.pdfId);
+            const resolvedClientId = String(item.clientId || pdfIdToClientId.get(pdfId) || '');
+            const originalName = item.fileName || 'documento.pdf';
+            const safeName = sanitizeZipFileName(originalName);
+            let zipPath = `pdfs/${pdfId}__${safeName}`;
+            if (usedPaths.has(zipPath)) {
+              zipPath = `pdfs/${pdfId}__${usedPaths.size}_${safeName}`;
+            }
+            usedPaths.add(zipPath);
+
+            const pdfBytes = new Uint8Array(await item.blob.arrayBuffer());
+            zipEntries.push({ name: zipPath, data: pdfBytes });
+            pdfManifest.push({
+              pdfId,
+              clientId: resolvedClientId,
+              fileName: originalName,
+              savedAt: item.savedAt || new Date().toISOString(),
+              zipPath
+            });
+          }
+
+          const metadataPayload = {
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            clients,
+            pdfManifest
+          };
+
+          zipEntries.unshift({
+            name: 'dados-clientes.json',
+            data: encoder.encode(JSON.stringify(metadataPayload, null, 2))
+          });
+
+          const zipBlob = createZipBlob(zipEntries);
+          triggerBlobDownload(zipBlob, `backup-hubnex-${new Date().toISOString().slice(0, 10)}.zip`);
+
+          const missingLocal = countMissingLocalPdfs(clients, allPdfs);
+          if (missingLocal > 0 || skippedExport > 0) {
+            alert(
+              `Backup .ZIP gerado (${clients.length} clientes e ${pdfManifest.length} PDFs).\n` +
+              (missingLocal > 0 ? `Aviso: ${missingLocal} PDF(s) listados nos cadastros não estavam gravados no IndexedDB deste navegador.` : '')
+            );
+          } else {
+            showToast(`Backup .ZIP exportado (${clients.length} clientes e ${pdfManifest.length} PDFs)!`);
+          }
+        } catch (err) {
+          console.error('Erro ao exportar backup .ZIP:', err);
+          alert('Erro ao gerar backup .ZIP: ' + (err?.message || 'erro desconhecido'));
+        }
       });
 
-      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      // Exportar .JSON (com JSON formatado, UTF-8, escrita em partes e revokeObjectURL seguro)
+      document.getElementById('btnExportJson').addEventListener('click', async () => {
+        try {
+          showToast('Empacotando clientes e todos os PDFs em .JSON...');
+          const allPdfs = await getAllPdfs();
+          const { pdfIdToClientId } = buildClientPdfLookup(clients);
+
+          const parts = [
+            '{\n  "version": 2,\n  "exportedAt": ',
+            JSON.stringify(new Date().toISOString()),
+            ',\n  "clients": ',
+            JSON.stringify(clients, null, 2),
+            ',\n  "pdfs": ['
+          ];
+
+          let exportedPdfCount = 0;
+          let skippedExport = 0;
+
+          for (const item of allPdfs) {
+            if (!item || !item.pdfId || !(item.blob instanceof Blob)) {
+              skippedExport++;
+              continue;
+            }
+            const pdfId = String(item.pdfId);
+            const resolvedClientId = String(item.clientId || pdfIdToClientId.get(pdfId) || '');
+            const base64 = await safeBlobToBase64(item.blob);
+            if (!base64) {
+              skippedExport++;
+              continue;
+            }
+
+            if (exportedPdfCount > 0) parts.push(',');
+            parts.push('\n    ');
+            parts.push(JSON.stringify({
+              pdfId,
+              clientId: resolvedClientId,
+              fileName: item.fileName || 'documento.pdf',
+              savedAt: item.savedAt || new Date().toISOString(),
+              base64
+            }));
+            exportedPdfCount++;
+          }
+
+          parts.push('\n  ]\n}');
+
+          const blob = new Blob(parts, { type: 'application/json;charset=utf-8' });
+          triggerBlobDownload(blob, `backup-multi-pdfs-${new Date().toISOString().slice(0, 10)}.json`);
+
+          const missingLocal = countMissingLocalPdfs(clients, allPdfs);
+          if (missingLocal > 0 || skippedExport > 0) {
+            alert(
+              `Backup .JSON gerado (${clients.length} clientes e ${exportedPdfCount} PDFs).\n` +
+              (missingLocal > 0 ? `Aviso: ${missingLocal} PDF(s) citados nos cadastros não estavam no armazenamento local (IndexedDB) deste navegador.` : '')
+            );
+          } else {
+            showToast(`Backup .JSON exportado (${clients.length} clientes e ${exportedPdfCount} PDFs)!`);
+          }
+        } catch (err) {
+          console.error('Erro ao exportar backup .JSON:', err);
+          alert('Erro ao gerar backup .JSON: ' + (err?.message || 'erro desconhecido'));
+        }
+      });
+
+      // Restaurar Backup (.ZIP ou .JSON)
+      document.getElementById('inputImportJson').addEventListener('change', async (e) => {
         const file = e.target.files[0];
+        e.target.value = '';
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            if (Array.isArray(parsed.clients)) {
-              clients = parsed.clients.map(normalizeClientRecord).filter(Boolean);
-              if (Array.isArray(parsed.pdfs)) {
-                await clearAllPdfs();
-                const db = await openPdfDb();
-                await new Promise((resolve, reject) => {
-                  const tx = db.transaction(IDB_STORE, 'readwrite');
-                  const store = tx.objectStore(IDB_STORE);
-                  (async () => {
-                    for (const p of parsed.pdfs) {
-                      const blob = await base64ToBlob(p.base64);
-                      store.put({
-                        pdfId: p.pdfId,
-                        clientId: String(p.clientId),
-                        fileName: p.fileName,
-                        blob,
-                        savedAt: p.savedAt
-                      });
-                    }
-                  })();
-                  tx.oncomplete = () => resolve();
-                  tx.onerror = () => reject(tx.error);
+
+        try {
+          const buffer = await file.arrayBuffer();
+          const headerBytes = new Uint8Array(buffer.slice(0, 4));
+          const isZipMagic = headerBytes[0] === 0x50 && headerBytes[1] === 0x4B && headerBytes[2] === 0x03 && headerBytes[3] === 0x04;
+          const isZip = isZipMagic || file.name.toLowerCase().endsWith('.zip');
+
+          if (isZip) {
+            const filesMap = await parseZipBuffer(buffer);
+            const jsonBytes = filesMap.get('dados-clientes.json') ||
+              Array.from(filesMap.entries()).find(([k]) => k.toLowerCase().endsWith('.json'))?.[1];
+
+            if (!jsonBytes) {
+              alert('Arquivo .ZIP inválido: dados-clientes.json não encontrado.');
+              return;
+            }
+
+            const parsed = JSON.parse(new TextDecoder('utf-8').decode(jsonBytes));
+            const rawClients = Array.isArray(parsed) ? parsed : parsed.clients;
+            if (!Array.isArray(rawClients)) {
+              alert('Arquivo .ZIP inválido: lista de clientes não encontrada.');
+              return;
+            }
+
+            const importedClients = rawClients.map(normalizeClientRecord).filter(Boolean);
+            const { pdfIdToClientId } = buildClientPdfLookup(importedClients);
+            const manifest = Array.isArray(parsed.pdfManifest) ? parsed.pdfManifest : [];
+            const preparedRecords = [];
+            let skippedCount = 0;
+
+            if (manifest.length > 0) {
+              for (const m of manifest) {
+                if (!m || !m.pdfId || !m.zipPath) {
+                  skippedCount++;
+                  continue;
+                }
+                const pdfBytes = filesMap.get(m.zipPath);
+                if (!pdfBytes || pdfBytes.length === 0) {
+                  skippedCount++;
+                  continue;
+                }
+                const pdfId = String(m.pdfId);
+                preparedRecords.push({
+                  pdfId,
+                  clientId: String(m.clientId || pdfIdToClientId.get(pdfId) || ''),
+                  fileName: m.fileName || 'documento.pdf',
+                  blob: new Blob([pdfBytes], { type: 'application/pdf' }),
+                  savedAt: m.savedAt || new Date().toISOString()
                 });
               }
-              await saveDatabase();
-              showToast(`Backup restaurado (${clients.length} clientes)!`);
             } else {
-              alert('Arquivo JSON inválido.');
+              for (const [zipPath, pdfBytes] of filesMap.entries()) {
+                if (!zipPath.toLowerCase().endsWith('.pdf') || pdfBytes.length === 0) continue;
+                const base = zipPath.split('/').pop();
+                const sepIdx = base.indexOf('__');
+                const pdfId = sepIdx > 0 ? base.slice(0, sepIdx) : base;
+                const fileName = sepIdx > 0 ? base.slice(sepIdx + 2) : base;
+                preparedRecords.push({
+                  pdfId: String(pdfId),
+                  clientId: String(pdfIdToClientId.get(String(pdfId)) || ''),
+                  fileName: fileName || 'documento.pdf',
+                  blob: new Blob([pdfBytes], { type: 'application/pdf' }),
+                  savedAt: new Date().toISOString()
+                });
+              }
             }
-          } catch (err) {
-            alert('Erro ao ler o arquivo de backup.');
+
+            await applyRestoredBackup(importedClients, preparedRecords, skippedCount);
+            return;
           }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
+
+          // Restauração .JSON
+          const text = new TextDecoder('utf-8').decode(buffer);
+          const cleanText = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+          const parsed = JSON.parse(cleanText);
+          const rawClients = Array.isArray(parsed) ? parsed : parsed.clients;
+
+          if (!Array.isArray(rawClients)) {
+            alert('Arquivo JSON inválido: lista de clientes não encontrada.');
+            return;
+          }
+
+          const importedClients = rawClients.map(normalizeClientRecord).filter(Boolean);
+          const { pdfIdToClientId } = buildClientPdfLookup(importedClients);
+          const importedPdfs = Array.isArray(parsed.pdfs) ? parsed.pdfs : [];
+
+          const preparedRecords = [];
+          let skippedCount = 0;
+
+          for (const p of importedPdfs) {
+            const rawPdfId = p && (p.pdfId ?? p.id);
+            const rawBase64 = p && (p.base64 ?? p.data ?? p.content);
+            if (!rawPdfId || !rawBase64) {
+              skippedCount++;
+              continue;
+            }
+            try {
+              const pdfId = String(rawPdfId);
+              const blob = safeBase64ToBlob(rawBase64, 'application/pdf');
+              if (!blob || blob.size === 0) {
+                skippedCount++;
+                continue;
+              }
+              preparedRecords.push({
+                pdfId,
+                clientId: String(p.clientId || pdfIdToClientId.get(pdfId) || ''),
+                fileName: p.fileName || p.file_name || p.name || 'documento.pdf',
+                blob,
+                savedAt: p.savedAt || new Date().toISOString()
+              });
+            } catch (pdfErr) {
+              console.warn('PDF ignorado na importação:', rawPdfId, pdfErr);
+              skippedCount++;
+            }
+          }
+
+          await applyRestoredBackup(importedClients, preparedRecords, skippedCount);
+        } catch (err) {
+          console.error('Erro ao importar backup:', err);
+          alert('Erro ao ler ou restaurar o arquivo de backup: ' + (err?.message || 'erro desconhecido'));
+        }
       });
 
       document.getElementById('btnClearAllData').addEventListener('click', async () => {
