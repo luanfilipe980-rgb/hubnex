@@ -7467,6 +7467,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         };
 
         let logoUrl = extractCssUrl(rootStyle.getPropertyValue('--cfg-company-logo'));
+        let watermarkUrl = logoUrl;
         let svgLogoFallback = null;
         if (!logoUrl) {
           const liveSvg = root.querySelector('.c-ddc-header__logo-svg');
@@ -7474,36 +7475,58 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
             logoUrl = await svgToPngDataUrl(liveSvg, 296, 84);
             if (!logoUrl) svgLogoFallback = liveSvg.cloneNode(true);
           }
+          const liveWmSvg = root.querySelector('svg.c-watermark');
+          if (liveWmSvg) {
+            watermarkUrl = await svgToPngDataUrl(liveWmSvg, 440, 150);
+          }
         }
 
         const wrapper = document.createElement('div');
         wrapper.setAttribute(
           'style',
-          `width:100%;max-width:100%;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:${theme.textMain};background-color:#FFFFFF;line-height:1.25;`
+          `width:100%;max-width:100%;box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:${theme.textMain};line-height:1.25;padding:4px 0;`
         );
         wrapper.innerHTML = root.innerHTML;
-
-        wrapper.querySelectorAll('.c-watermark').forEach((el) => el.remove());
 
         const wrapCellCss = 'box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;white-space:normal;';
         const fixedTableCss = 'width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;box-sizing:border-box;';
 
+        wrapper.querySelectorAll('.c-watermark').forEach((wm) => {
+          if (!watermarkUrl) {
+            wm.remove();
+            return;
+          }
+          const isPine = wm.tagName && wm.tagName.toLowerCase() === 'svg';
+          const wmDiv = document.createElement('div');
+          const extra = isPine
+            ? 'top:52%;transform:translate(-50%,-50%) rotate(-12deg);width:72%;max-width:440px;height:150px;opacity:0.065;'
+            : 'top:50%;transform:translate(-50%,-50%);width:78%;height:55%;opacity:0.12;filter:grayscale(100%);';
+          wmDiv.setAttribute(
+            'style',
+            `position:absolute;left:50%;${extra}background-image:url('${watermarkUrl}');background-repeat:no-repeat;background-position:center;background-size:contain;pointer-events:none;z-index:0;`
+          );
+          wm.replaceWith(wmDiv);
+        });
+
         wrapper.querySelectorAll('.l-page-a4').forEach((page, idx, list) => {
-          const mb = idx < list.length - 1 ? '14px' : '0';
+          const isLast = idx === list.length - 1;
+          const mb = isLast ? '0' : '16px';
+          const pbAfter = isLast ? 'auto' : 'always';
+          const brAfter = isLast ? 'auto' : 'page';
           page.setAttribute(
             'style',
-            `width:100%;max-width:100%;box-sizing:border-box;background-color:#FFFFFF;color:${theme.textMain};margin:0 0 ${mb} 0;padding:4px;font-family:Arial,Helvetica,sans-serif;`
+            `position:relative;width:100%;max-width:210mm;aspect-ratio:210/297;box-sizing:border-box;background-color:#FFFFFF;color:${theme.textMain};margin:0 auto ${mb} auto;padding:10mm 12mm;border:1px solid ${theme.borderLight};box-shadow:0 4px 18px rgba(15,23,42,0.12);display:flex;flex-direction:column;justify-content:space-between;page-break-after:${pbAfter};break-after:${brAfter};page-break-inside:avoid;break-inside:avoid;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`
           );
         });
 
         wrapper.querySelectorAll('.l-content-layer').forEach((layer) => {
-          layer.setAttribute('style', 'width:100%;max-width:100%;box-sizing:border-box;display:block;');
+          layer.setAttribute('style', 'position:relative;z-index:1;width:100%;max-width:100%;box-sizing:border-box;flex:1 1 auto;display:block;');
         });
 
         wrapper.querySelectorAll('.c-ddc-header').forEach((hdr) => {
           hdr.setAttribute(
             'style',
-            `${fixedTableCss}border-bottom:2px solid ${theme.navyPrimary};margin-bottom:6px;`
+            `${fixedTableCss}border-bottom:1.5pt solid ${theme.navyPrimary};margin-bottom:7px;padding-bottom:4px;`
           );
           const row = hdr.querySelector('tr');
           if (!row) return;
@@ -7515,23 +7538,23 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
           const brandEl = leftTd.querySelector('.c-ddc-header__brand');
 
           const tdLogo = document.createElement('td');
-          tdLogo.setAttribute('style', `width:22%;vertical-align:middle;padding:0 6px 5px 0;${wrapCellCss}`);
+          tdLogo.setAttribute('style', `width:22%;vertical-align:middle;padding:0 6px 4px 0;${wrapCellCss}`);
           if (logoUrl) {
             const img = document.createElement('img');
             img.src = logoUrl;
             img.alt = 'Logo';
-            img.setAttribute('style', 'display:block;width:100%;max-width:125px;height:auto;max-height:38px;object-fit:contain;');
+            img.setAttribute('style', 'display:block;width:100%;max-width:140px;height:auto;max-height:42px;object-fit:contain;');
             tdLogo.appendChild(img);
           } else if (svgLogoFallback) {
             const svgClone = svgLogoFallback.cloneNode(true);
-            svgClone.setAttribute('style', 'display:block;width:100%;max-width:125px;height:auto;max-height:38px;');
+            svgClone.setAttribute('style', 'display:block;width:100%;max-width:140px;height:auto;max-height:42px;');
             tdLogo.appendChild(svgClone);
           }
 
           const tdBrand = document.createElement('td');
           tdBrand.setAttribute(
             'style',
-            `width:42%;vertical-align:middle;border-left:1px solid ${theme.borderThin};padding:0 6px 5px 8px;${wrapCellCss}`
+            `width:42%;vertical-align:middle;border-left:1px solid ${theme.borderThin};padding:0 6px 4px 8px;${wrapCellCss}`
           );
           if (brandEl) {
             const bankTarget = brandEl.querySelector('.c-ddc-header__bank-target');
@@ -7539,13 +7562,13 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
             if (bankTarget) {
               bankTarget.setAttribute(
                 'style',
-                `font-size:9px;font-weight:800;color:${theme.navyPrimary};text-transform:uppercase;line-height:1.2;${wrapCellCss}`
+                `font-size:7.5pt;font-weight:800;color:${theme.navyPrimary};text-transform:uppercase;letter-spacing:0.02em;line-height:1.25;${wrapCellCss}`
               );
             }
             if (companySub) {
               companySub.setAttribute(
                 'style',
-                `font-size:8px;font-weight:600;color:${theme.textMuted};text-transform:uppercase;line-height:1.2;margin-top:2px;${wrapCellCss}`
+                `font-size:6.5pt;font-weight:600;color:${theme.textMuted};text-transform:uppercase;line-height:1.25;margin-top:1px;${wrapCellCss}`
               );
             }
             while (brandEl.firstChild) tdBrand.appendChild(brandEl.firstChild);
@@ -7553,20 +7576,20 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
 
           rightTd.setAttribute(
             'style',
-            `width:36%;vertical-align:middle;text-align:right;padding:0 0 5px 6px;${wrapCellCss}`
+            `width:36%;vertical-align:middle;text-align:right;padding:0 0 4px 6px;${wrapCellCss}`
           );
           const docTitle = rightTd.querySelector('.c-ddc-header__doc-title');
           const docMeta = rightTd.querySelector('.c-ddc-header__doc-meta');
           if (docTitle) {
             docTitle.setAttribute(
               'style',
-              `font-size:10.5px;font-weight:800;color:${theme.navyPrimary};line-height:1.2;${wrapCellCss}`
+              `font-size:10pt;font-weight:800;color:${theme.navyPrimary};letter-spacing:-0.01em;line-height:1.2;${wrapCellCss}`
             );
           }
           if (docMeta) {
             docMeta.setAttribute(
               'style',
-              `font-size:8px;font-weight:600;color:${theme.textMuted};line-height:1.2;margin-top:2px;${wrapCellCss}`
+              `font-size:6.5pt;font-weight:600;color:${theme.textMuted};line-height:1.2;margin-top:1px;${wrapCellCss}`
             );
           }
 
@@ -7579,7 +7602,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         wrapper.querySelectorAll('.c-sec-bar').forEach((bar) => {
           bar.setAttribute(
             'style',
-            `width:100%;max-width:100%;box-sizing:border-box;display:block;background-color:${theme.navyPrimary};color:#FFFFFF;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;padding:4px 6px;margin-top:6px;margin-bottom:0;${wrapCellCss}`
+            `width:100%;max-width:100%;box-sizing:border-box;display:block;background-color:${theme.navyPrimary};color:#FFFFFF;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;padding:2.5px 6px;margin-top:5px;margin-bottom:0;${wrapCellCss}`
           );
         });
 
@@ -7594,7 +7617,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
           ) {
             return;
           }
-          tbl.setAttribute('style', `${fixedTableCss}margin-bottom:6px;`);
+          tbl.setAttribute('style', `${fixedTableCss}margin-bottom:5px;`);
           Array.from(tbl.rows).forEach((r) => {
             Array.from(r.cells).forEach((cell) => {
               const w = cell.style.width ? `width:${cell.style.width};` : '';
@@ -7604,7 +7627,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
                 if (!d.className) {
                   d.setAttribute(
                     'style',
-                    `font-size:8px;color:${theme.textMuted};line-height:1.25;border:1px solid ${theme.borderThin};padding:4px 6px;${wrapCellCss}`
+                    `font-size:5.8pt;color:${theme.textMuted};line-height:1.25;border:0.6pt solid ${theme.borderThin};padding:3.5px 5px;${wrapCellCss}`
                   );
                 }
               });
@@ -7613,13 +7636,13 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         });
 
         wrapper.querySelectorAll('.c-field-grid').forEach((tbl) => {
-          const mb = tbl.style.marginBottom || '6px';
+          const mb = tbl.style.marginBottom || '5px';
           tbl.setAttribute('style', `${fixedTableCss}margin-bottom:${mb};`);
           tbl.querySelectorAll('td').forEach((td) => {
             const w = td.style.width ? `width:${td.style.width};` : '';
             td.setAttribute(
               'style',
-              `${w}border:1px solid ${theme.borderThin};padding:3px 5px;vertical-align:top;${wrapCellCss}`
+              `${w}border:0.6pt solid ${theme.borderThin};padding:2.5px 5px;vertical-align:top;${wrapCellCss}`
             );
           });
         });
@@ -7627,36 +7650,36 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         wrapper.querySelectorAll('.c-lbl').forEach((lbl) => {
           lbl.setAttribute(
             'style',
-            `display:block;font-size:7.5px;font-weight:600;color:${theme.textMuted};text-transform:uppercase;line-height:1.15;margin-bottom:2px;${wrapCellCss}`
+            `display:block;font-size:5.6pt;font-weight:600;color:${theme.textMuted};text-transform:uppercase;line-height:1.15;margin-bottom:1px;${wrapCellCss}`
           );
         });
 
         wrapper.querySelectorAll('.c-val').forEach((val) => {
           val.setAttribute(
             'style',
-            `display:block;font-size:9.5px;font-weight:700;color:${theme.textMain};line-height:1.2;${wrapCellCss}`
+            `display:block;font-size:7.2pt;font-weight:700;color:${theme.textMain};line-height:1.2;${wrapCellCss}`
           );
         });
 
         wrapper.querySelectorAll('.c-data-table').forEach((tbl) => {
-          tbl.setAttribute('style', `${fixedTableCss}font-size:8.5px;margin-bottom:0;`);
+          tbl.setAttribute('style', `${fixedTableCss}font-size:6.8pt;margin-bottom:0;`);
           tbl.querySelectorAll('th').forEach((th) => {
             const w = th.style.width ? `width:${th.style.width};` : '';
             const align = th.classList.contains('u-right') ? 'right' : 'left';
             th.setAttribute(
               'style',
-              `${w}background-color:${theme.navyTint};color:${theme.navyPrimary};font-weight:700;font-size:8px;text-transform:uppercase;border:1px solid ${theme.borderThin};padding:3px 4px;text-align:${align};${wrapCellCss}`
+              `${w}background-color:${theme.navyTint};color:${theme.navyPrimary};font-weight:700;font-size:6pt;text-transform:uppercase;border:0.6pt solid ${theme.borderThin};padding:2.5px 5px;text-align:${align};${wrapCellCss}`
             );
           });
           tbl.querySelectorAll('td').forEach((td) => {
             const tr = td.closest('tr');
             const isHi = tr && tr.classList.contains('is-highlight');
             const align = td.classList.contains('u-right') ? 'right' : 'left';
-            const pl = td.style.paddingLeft ? `padding-left:10px;` : '';
+            const pl = td.style.paddingLeft ? `padding-left:12px;` : '';
             const bg = isHi ? `background-color:${theme.navyTint};font-weight:700;` : '';
             td.setAttribute(
               'style',
-              `border:1px solid ${theme.borderThin};padding:2.5px 4px;${pl}color:${theme.textMain};font-size:8.5px;text-align:${align};${bg}${wrapCellCss}`
+              `border:0.6pt solid ${theme.borderThin};padding:2px 5px;${pl}color:${theme.textMain};font-size:6.8pt;text-align:${align};${bg}${wrapCellCss}`
             );
           });
         });
@@ -7667,10 +7690,10 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
           box.removeAttribute('title');
           box.setAttribute(
             'style',
-            `width:100%;max-width:100%;border:1px solid ${theme.borderThin};border-left:3px solid ${theme.navyPrimary};padding:5px 8px;margin-bottom:6px;font-size:8.5px;line-height:1.35;color:${theme.textMain};text-align:justify;${wrapCellCss}`
+            `width:100%;max-width:100%;border:0.6pt solid ${theme.borderThin};border-left:2.5pt solid ${theme.navyPrimary};background-color:transparent;padding:4px 7px;margin-bottom:5px;font-size:6.4pt;line-height:1.32;color:${theme.textMain};text-align:justify;${wrapCellCss}`
           );
           box.querySelectorAll('p').forEach((p, idx, ps) => {
-            p.setAttribute('style', `margin:0 0 ${idx < ps.length - 1 ? '3px' : '0'} 0;`);
+            p.setAttribute('style', `margin:0 0 ${idx < ps.length - 1 ? '2.5px' : '0'} 0;`);
           });
           box.querySelectorAll('strong').forEach((st) => {
             st.setAttribute('style', `color:${theme.navyPrimary};`);
@@ -7678,15 +7701,16 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         });
 
         wrapper.querySelectorAll('.c-schedule-table').forEach((tbl) => {
-          tbl.setAttribute('style', `${fixedTableCss}font-size:7.5px;`);
+          tbl.setAttribute('style', `${fixedTableCss}font-size:6.1pt;`);
           tbl.querySelectorAll('th').forEach((th) => {
             const w = th.style.width ? `width:${th.style.width};` : '';
             const isSub = th.classList.contains('sub-col');
             const bg = isSub ? theme.navySecondary : theme.navyPrimary;
-            const fs = isSub ? '7px' : '7.5px';
+            const fs = isSub ? '5.2pt' : '5.5pt';
+            const pad = isSub ? '1.5px 1.5px' : '2px 1.5px';
             th.setAttribute(
               'style',
-              `${w}background-color:${bg};color:#FFFFFF;font-weight:700;font-size:${fs};text-transform:uppercase;border:1px solid ${theme.navyPrimary};padding:2px 1px;text-align:center;line-height:1.1;${wrapCellCss}`
+              `${w}background-color:${bg};color:#FFFFFF;font-weight:700;font-size:${fs};text-transform:uppercase;border:0.5pt solid ${theme.navyPrimary};padding:${pad};text-align:center;line-height:1.1;${wrapCellCss}`
             );
           });
           tbl.querySelectorAll('td').forEach((td) => {
@@ -7695,7 +7719,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
               : (td.classList.contains('u-center') ? 'center' : 'left');
             td.setAttribute(
               'style',
-              `border:1px solid ${theme.borderLight};padding:2px 2px;color:${theme.textMain};font-size:7.5px;line-height:1.1;text-align:${align};${wrapCellCss}`
+              `border-bottom:0.4pt solid ${theme.borderLight};border-left:0.4pt solid ${theme.borderLight};border-right:0.4pt solid ${theme.borderLight};padding:1.55px 2.5px;color:${theme.textMain};font-size:6.1pt;line-height:1.1;text-align:${align};${wrapCellCss}`
             );
           });
         });
@@ -7703,7 +7727,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         wrapper.querySelectorAll('.c-legend-box').forEach((leg) => {
           leg.setAttribute(
             'style',
-            `width:100%;max-width:100%;border:1px solid ${theme.borderThin};padding:4px 6px;margin-top:6px;font-size:7.5px;line-height:1.3;color:${theme.textMuted};${wrapCellCss}`
+            `width:100%;max-width:100%;border:0.6pt solid ${theme.borderThin};padding:4px 6px;margin-top:5px;font-size:5.6pt;line-height:1.28;color:${theme.textMuted};${wrapCellCss}`
           );
           leg.querySelectorAll('strong').forEach((st) => {
             st.setAttribute('style', `color:${theme.navyPrimary};`);
@@ -7713,7 +7737,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
         wrapper.querySelectorAll('.c-ddc-footer').forEach((ftr) => {
           ftr.setAttribute(
             'style',
-            `${fixedTableCss}border-top:1px solid ${theme.borderThin};margin-top:8px;font-size:8px;color:${theme.textMuted};`
+            `${fixedTableCss}position:relative;z-index:2;border-top:0.75pt solid ${theme.borderThin};padding-top:4px;margin-top:auto;font-size:6pt;color:${theme.textMuted};background-color:#FFFFFF;`
           );
           ftr.querySelectorAll('td').forEach((td) => {
             const w = td.style.width ? `width:${td.style.width};` : '';
