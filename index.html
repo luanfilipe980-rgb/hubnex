@@ -8692,60 +8692,51 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
 </script>
 <script>
   (() => {
-    const TAB_SELECTOR = '[role="tab"], .tab-btn, .nav-tab';
+    const SELETORES = [
+      '[role="tab"]',
+      '[data-tab]',
+      '[data-aba]',
+      '.tab-btn',
+      '.nav-tab',
+      '.aba',
+      '.tab',
+      'nav button',
+      '.tabs button'
+    ];
 
-    function getVisibleTabs() {
-      return [...document.querySelectorAll(TAB_SELECTOR)].filter(
-        (el) => !el.disabled && el.offsetParent !== null
-      );
-    }
-
-    function getCurrentIndex(tabs) {
-      const idx = tabs.findIndex(
-        (t) =>
-          t.classList.contains('active') ||
-          t.getAttribute('aria-selected') === 'true'
-      );
-      return idx === -1 ? 0 : idx;
-    }
-
-    function activateTab(tab) {
-      if (!tab) return;
-      tab.click();
-      tab.focus({ preventScroll: true });
-    }
-
-    function isTypingContext(target) {
-      if (!target) return false;
-      const tag = target.tagName;
-      return (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        target.isContentEditable
-      );
-    }
+    const getTabs = () => {
+      for (const sel of SELETORES) {
+        const list = [...document.querySelectorAll(sel)].filter(
+          (el) => !el.disabled && el.offsetParent !== null
+        );
+        if (list.length > 1) return list;
+      }
+      return [];
+    };
 
     document.addEventListener('keydown', (e) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || isTypingContext(e.target)) return;
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      const tabs = getVisibleTabs();
+      const tabs = getTabs();
       if (!tabs.length) return;
 
-      if (/^[1-9]$/.test(e.key)) {
-        e.preventDefault();
-        const index = e.key === '9' ? tabs.length - 1 : Number(e.key) - 1;
-        if (tabs[index]) activateTab(tabs[index]);
-        return;
-      }
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
 
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        activateTab(tabs[(getCurrentIndex(tabs) + 1) % tabs.length]);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        activateTab(tabs[(getCurrentIndex(tabs) - 1 + tabs.length) % tabs.length]);
-      }
+      const atual = tabs.findIndex(
+        (t) =>
+          t.classList.contains('active') ||
+          t.classList.contains('is-active') ||
+          t.getAttribute('aria-selected') === 'true'
+      );
+      const base = atual === -1 ? 0 : atual;
+      const delta = e.key === 'ArrowRight' ? 1 : -1;
+      const prox = tabs[(base + delta + tabs.length) % tabs.length];
+
+      prox.click();
+      prox.focus({ preventScroll: true });
     });
   })();
 </script>
