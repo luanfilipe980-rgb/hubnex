@@ -8740,5 +8740,509 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
     });
   })();
 </script>
+<button type="button" class="hp12c-launcher" id="hp12cLauncher" aria-expanded="false" aria-controls="hp12cWidget">
+  <span>HP12C</span>
+  <span class="hp12c-launcher__badge">RPN</span>
+</button>
+
+<aside class="hp12c-widget is-hidden" id="hp12cWidget" aria-label="Calculadora HP12C flutuante" tabindex="-1">
+  <div class="hp12c-titlebar" id="hp12cTitlebar">
+    <div class="hp12c-brand">
+      <span>HP-12C</span>
+      <span class="hp12c-kbd-pill" id="hp12cKbdPill">KBD</span>
+    </div>
+    <div class="hp12c-win-actions">
+      <button type="button" class="hp12c-win-btn" id="hp12cMinBtn" title="Minimizar" aria-label="Minimizar">_</button>
+      <button type="button" class="hp12c-win-btn" id="hp12cCloseBtn" title="Fechar" aria-label="Fechar">×</button>
+    </div>
+  </div>
+
+  <div class="hp12c-opacity-bar">
+    <label for="hp12cOpacity">Opacidade</label>
+    <input type="range" id="hp12cOpacity" min="45" max="100" value="100" />
+    <span class="hp12c-opacity-val" id="hp12cOpacityVal">100%</span>
+  </div>
+
+  <div class="hp12c-body">
+    <div class="hp12c-lcd" role="status" aria-live="polite">
+      <div class="hp12c-lcd-stack" id="hp12cStack">T: 0 | Z: 0 | Y: 0</div>
+      <div class="hp12c-lcd-main" id="hp12cDisplay">0</div>
+      <div class="hp12c-lcd-flags">
+        <div class="hp12c-flags-left">
+          <span class="hp12c-flag" id="flagF">f</span>
+          <span class="hp12c-flag" id="flagG">g</span>
+        </div>
+        <span class="hp12c-flag is-on" id="flagRpn">RPN</span>
+      </div>
+    </div>
+
+    <div class="hp12c-history-box" id="hp12cHistoryBox">
+      <div class="hp12c-history-header" id="hp12cHistoryToggle">
+        <span>Histórico (últimos 5)</span>
+        <div class="hp12c-history-actions">
+          <button type="button" class="hp12c-history-clear" id="hp12cHistoryClear">Limpar</button>
+        </div>
+      </div>
+      <ul class="hp12c-history-list" id="hp12cHistoryList"></ul>
+    </div>
+
+    <div class="hp12c-keypad" id="hp12cKeypad">
+      <button type="button" class="hp-key hp-key--f" data-action="f"><span class="hp-key__f"></span><span class="hp-key__main">f</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--g" data-action="g"><span class="hp-key__f"></span><span class="hp-key__main">g</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="n"><span class="hp-key__f">x12</span><span class="hp-key__main">n</span><span class="hp-key__g">÷12</span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="i"><span class="hp-key__f">÷12</span><span class="hp-key__main">i</span><span class="hp-key__g">×12</span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="pv"><span class="hp-key__f"></span><span class="hp-key__main">PV</span><span class="hp-key__g"></span></button>
+
+      <button type="button" class="hp-key hp-key--op" data-action="pmt"><span class="hp-key__f"></span><span class="hp-key__main">PMT</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="fv"><span class="hp-key__f"></span><span class="hp-key__main">FV</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="chs"><span class="hp-key__f"></span><span class="hp-key__main">CHS</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="clx"><span class="hp-key__f">REG</span><span class="hp-key__main">CLx</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="swap"><span class="hp-key__f"></span><span class="hp-key__main">x⇄y</span><span class="hp-key__g"></span></button>
+
+      <button type="button" class="hp-key hp-key--enter" data-action="enter"><span class="hp-key__f"></span><span class="hp-key__main">ENTER</span><span class="hp-key__g">LSTx</span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="div"><span class="hp-key__f"></span><span class="hp-key__main">÷</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="7"><span class="hp-key__f"></span><span class="hp-key__main">7</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="8"><span class="hp-key__f"></span><span class="hp-key__main">8</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="9"><span class="hp-key__f"></span><span class="hp-key__main">9</span><span class="hp-key__g"></span></button>
+
+      <button type="button" class="hp-key hp-key--op" data-action="mul"><span class="hp-key__f"></span><span class="hp-key__main">×</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="4"><span class="hp-key__f"></span><span class="hp-key__main">4</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="5"><span class="hp-key__f"></span><span class="hp-key__main">5</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="6"><span class="hp-key__f"></span><span class="hp-key__main">6</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="sub"><span class="hp-key__f"></span><span class="hp-key__main">−</span><span class="hp-key__g"></span></button>
+
+      <button type="button" class="hp-key hp-key--num" data-digit="1"><span class="hp-key__f"></span><span class="hp-key__main">1</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="2"><span class="hp-key__f"></span><span class="hp-key__main">2</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="3"><span class="hp-key__f"></span><span class="hp-key__main">3</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="add"><span class="hp-key__f"></span><span class="hp-key__main">+</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--num" data-digit="0"><span class="hp-key__f"></span><span class="hp-key__main">0</span><span class="hp-key__g"></span></button>
+
+      <button type="button" class="hp-key hp-key--num" data-action="dot"><span class="hp-key__f"></span><span class="hp-key__main">.</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="pct"><span class="hp-key__f">Δ%</span><span class="hp-key__main">%</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="pct_t"><span class="hp-key__f"></span><span class="hp-key__main">%T</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="inv"><span class="hp-key__f"></span><span class="hp-key__main">1/x</span><span class="hp-key__g"></span></button>
+      <button type="button" class="hp-key hp-key--op" data-action="sqrt"><span class="hp-key__f"></span><span class="hp-key__main">√x</span><span class="hp-key__g"></span></button>
+    </div>
+
+    <div class="hp12c-kbd-help">
+      Teclado ativo ao focar · Esc fecha/cancela · Enter empilha · +/-/*/÷
+    </div>
+  </div>
+</aside>
+<script>
+(() => {
+  const STORAGE_KEY = 'hubnex_hp12c_state_v1';
+  const widget = document.getElementById('hp12cWidget');
+  const launcher = document.getElementById('hp12cLauncher');
+  const titlebar = document.getElementById('hp12cTitlebar');
+  const minBtn = document.getElementById('hp12cMinBtn');
+  const closeBtn = document.getElementById('hp12cCloseBtn');
+  const opacityInput = document.getElementById('hp12cOpacity');
+  const opacityVal = document.getElementById('hp12cOpacityVal');
+  const kbdPill = document.getElementById('hp12cKbdPill');
+  const displayEl = document.getElementById('hp12cDisplay');
+  const stackEl = document.getElementById('hp12cStack');
+  const flagF = document.getElementById('flagF');
+  const flagG = document.getElementById('flagG');
+  const historyBox = document.getElementById('hp12cHistoryBox');
+  const historyToggle = document.getElementById('hp12cHistoryToggle');
+  const historyClear = document.getElementById('hp12cHistoryClear');
+  const historyList = document.getElementById('hp12cHistoryList');
+  const keypad = document.getElementById('hp12cKeypad');
+
+  if (!widget || !launcher || !keypad) return;
+
+  const state = {
+    stack: [0, 0, 0, 0], // [x, y, z, t]
+    lastX: 0,
+    entryBuffer: '',
+    liftStack: false,
+    shift: null, // 'f' | 'g' | null
+    tvm: { n: 0, i: 0, pv: 0, pmt: 0, fv: 0 },
+    history: [],
+    opacity: 100,
+    collapsedHistory: false,
+  };
+
+  const loadPersisted = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 5);
+      if (typeof saved.opacity === 'number') state.opacity = Math.min(100, Math.max(45, saved.opacity));
+      if (typeof saved.collapsedHistory === 'boolean') state.collapsedHistory = saved.collapsedHistory;
+    } catch (_) {}
+  };
+
+  const savePersisted = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        history: state.history.slice(0, 5),
+        opacity: state.opacity,
+        collapsedHistory: state.collapsedHistory,
+      }));
+    } catch (_) {}
+  };
+
+  const fmtNum = (n) => {
+    if (!Number.isFinite(n)) return 'Erro';
+    const rounded = Math.abs(n) < 1e-12 ? 0 : Number(n.toPrecision(10));
+    return rounded.toLocaleString('pt-BR', { maximumFractionDigits: 6 });
+  };
+
+  const pushHistory = (expr, result) => {
+    state.history.unshift({ expr, result: fmtNum(result) });
+    state.history = state.history.slice(0, 5);
+    savePersisted();
+    renderHistory();
+  };
+
+  const renderHistory = () => {
+    historyBox.classList.toggle('is-collapsed', state.collapsedHistory);
+    if (!state.history.length) {
+      historyList.innerHTML = '<li class="hp12c-history-empty">Sem cálculos recentes</li>';
+      return;
+    }
+    historyList.innerHTML = state.history.map((item, idx) =>
+      `<li class="hp12c-history-item" data-idx="${idx}">` +
+        `<span class="hp12c-history-expr">${item.expr}</span>` +
+        `<span class="hp12c-history-res">${item.result}</span>` +
+      `</li>`
+    ).join('');
+  };
+
+  const render = () => {
+    const [x, y, z, t] = state.stack;
+    displayEl.textContent = state.entryBuffer !== '' ? state.entryBuffer : fmtNum(x);
+    stackEl.textContent = `T: ${fmtNum(t)} | Z: ${fmtNum(z)} | Y: ${fmtNum(y)}`;
+    flagF.classList.toggle('is-on', state.shift === 'f');
+    flagG.classList.toggle('is-on', state.shift === 'g');
+    widget.style.opacity = String(state.opacity / 100);
+    opacityInput.value = String(state.opacity);
+    opacityVal.textContent = `${state.opacity}%`;
+  };
+
+  const commitEntryIfNeeded = () => {
+    if (state.entryBuffer === '') return;
+    const parsed = Number(state.entryBuffer.replace(',', '.'));
+    state.stack[0] = Number.isFinite(parsed) ? parsed : 0;
+    state.entryBuffer = '';
+  };
+
+  const pushStack = (val) => {
+    state.stack = [val, state.stack[0], state.stack[1], state.stack[2]];
+  };
+
+  const popBinary = () => {
+    commitEntryIfNeeded();
+    const x = state.stack[0];
+    const y = state.stack[1];
+    state.lastX = x;
+    state.stack = [y, state.stack[2], state.stack[3], state.stack[3]];
+    state.liftStack = false;
+    return { x, y };
+  };
+
+  const applyOp = (op) => {
+    const { x, y } = popBinary();
+    let res = 0;
+    let label = '';
+    if (op === 'add') { res = y + x; label = `${fmtNum(y)} + ${fmtNum(x)}`; }
+    if (op === 'sub') { res = y - x; label = `${fmtNum(y)} − ${fmtNum(x)}`; }
+    if (op === 'mul') { res = y * x; label = `${fmtNum(y)} × ${fmtNum(x)}`; }
+    if (op === 'div') { res = x === 0 ? NaN : y / x; label = `${fmtNum(y)} ÷ ${fmtNum(x)}`; }
+    state.stack[0] = res;
+    pushHistory(label, res);
+  };
+
+  const solvePmt = () => {
+    const { n, i, pv, fv } = state.tvm;
+    const r = i / 100;
+    if (n <= 0) return 0;
+    if (r === 0) return -(pv + fv) / n;
+    const factor = Math.pow(1 + r, n);
+    return -(pv * factor + fv) * r / (factor - 1);
+  };
+
+  const solvePv = () => {
+    const { n, i, pmt, fv } = state.tvm;
+    const r = i / 100;
+    if (n <= 0) return 0;
+    if (r === 0) return -(pmt * n + fv);
+    const factor = Math.pow(1 + r, n);
+    return -(pmt * (factor - 1) / r + fv) / factor;
+  };
+
+  const solveFv = () => {
+    const { n, i, pv, pmt } = state.tvm;
+    const r = i / 100;
+    if (n <= 0) return 0;
+    if (r === 0) return -(pv + pmt * n);
+    const factor = Math.pow(1 + r, n);
+    return -(pv * factor + pmt * (factor - 1) / r);
+  };
+
+  const handleAction = (action) => {
+    const shift = state.shift;
+    state.shift = null;
+
+    if (action === 'f' || action === 'g') {
+      state.shift = shift === action ? null : action;
+      render();
+      return;
+    }
+
+    if (action === 'enter') {
+      if (shift === 'g') {
+        state.stack[0] = state.lastX;
+        state.entryBuffer = '';
+        state.liftStack = false;
+        render();
+        return;
+      }
+      commitEntryIfNeeded();
+      pushStack(state.stack[0]);
+      state.liftStack = false;
+      render();
+      return;
+    }
+
+    if (action === 'dot') {
+      if (state.entryBuffer === '') state.entryBuffer = '0';
+      if (!state.entryBuffer.includes('.')) state.entryBuffer += '.';
+      render();
+      return;
+    }
+
+    if (action === 'chs') {
+      if (state.entryBuffer !== '') {
+        state.entryBuffer = state.entryBuffer.startsWith('-')
+          ? state.entryBuffer.slice(1)
+          : '-' + state.entryBuffer;
+      } else {
+        state.stack[0] = -state.stack[0];
+      }
+      render();
+      return;
+    }
+
+    if (action === 'clx') {
+      if (shift === 'f') {
+        state.stack = [0, 0, 0, 0];
+        state.tvm = { n: 0, i: 0, pv: 0, pmt: 0, fv: 0 };
+      }
+      state.entryBuffer = '';
+      state.stack[0] = 0;
+      state.liftStack = false;
+      render();
+      return;
+    }
+
+    if (action === 'swap') {
+      commitEntryIfNeeded();
+      [state.stack[0], state.stack[1]] = [state.stack[1], state.stack[0]];
+      render();
+      return;
+    }
+
+    if (['add', 'sub', 'mul', 'div'].includes(action)) {
+      applyOp(action);
+      render();
+      return;
+    }
+
+    if (action === 'pct') {
+      commitEntryIfNeeded();
+      const base = state.stack[1];
+      const pct = state.stack[0];
+      const res = shift === 'f' ? ((pct - base) / (base || 1)) * 100 : (base * pct) / 100;
+      state.lastX = pct;
+      state.stack[0] = res;
+      pushHistory(shift === 'f' ? `Δ% ${fmtNum(base)}→${fmtNum(pct)}` : `${fmtNum(pct)}% de ${fmtNum(base)}`, res);
+      render();
+      return;
+    }
+
+    if (action === 'pct_t') {
+      commitEntryIfNeeded();
+      const total = state.stack[1] || 1;
+      const res = (state.stack[0] / total) * 100;
+      state.stack[0] = res;
+      render();
+      return;
+    }
+
+    if (action === 'inv') {
+      commitEntryIfNeeded();
+      state.lastX = state.stack[0];
+      state.stack[0] = state.stack[0] === 0 ? NaN : 1 / state.stack[0];
+      render();
+      return;
+    }
+
+    if (action === 'sqrt') {
+      commitEntryIfNeeded();
+      state.lastX = state.stack[0];
+      state.stack[0] = state.stack[0] < 0 ? NaN : Math.sqrt(state.stack[0]);
+      render();
+      return;
+    }
+
+    if (['n', 'i', 'pv', 'pmt', 'fv'].includes(action)) {
+      commitEntryIfNeeded();
+      let val = state.stack[0];
+      if (action === 'n' && shift === 'f') val *= 12;
+      if (action === 'n' && shift === 'g') val /= 12;
+      if (action === 'i' && shift === 'f') val /= 12;
+      if (action === 'i' && shift === 'g') val *= 12;
+      state.tvm[action] = val;
+
+      if (action === 'pmt' && val === 0 && state.tvm.n > 0) {
+        const out = solvePmt();
+        state.tvm.pmt = out;
+        state.stack[0] = out;
+        pushHistory(`TVM PMT (n=${state.tvm.n}, i=${state.tvm.i}%)`, out);
+      } else if (action === 'pv' && val === 0 && state.tvm.n > 0) {
+        const out = solvePv();
+        state.tvm.pv = out;
+        state.stack[0] = out;
+        pushHistory(`TVM PV`, out);
+      } else if (action === 'fv' && val === 0 && state.tvm.n > 0) {
+        const out = solveFv();
+        state.tvm.fv = out;
+        state.stack[0] = out;
+        pushHistory(`TVM FV`, out);
+      }
+      render();
+    }
+  };
+
+  keypad.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hp-key');
+    if (!btn) return;
+    const digit = btn.dataset.digit;
+    if (digit !== undefined) {
+      if (state.liftStack && state.entryBuffer === '') {
+        pushStack(state.stack[0]);
+        state.liftStack = false;
+      }
+      state.entryBuffer = state.entryBuffer === '0' ? digit : state.entryBuffer + digit;
+      state.shift = null;
+      render();
+      return;
+    }
+    if (btn.dataset.action) handleAction(btn.dataset.action);
+  });
+
+  historyToggle.addEventListener('click', () => {
+    state.collapsedHistory = !state.collapsedHistory;
+    savePersisted();
+    renderHistory();
+  });
+
+  historyClear.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.history = [];
+    savePersisted();
+    renderHistory();
+  });
+
+  historyList.addEventListener('click', (e) => {
+    const item = e.target.closest('.hp12c-history-item');
+    if (!item) return;
+    const entry = state.history[Number(item.dataset.idx)];
+    if (!entry) return;
+    const num = Number(entry.result.replace(/\./g, '').replace(',', '.'));
+    if (Number.isFinite(num)) {
+      pushStack(state.stack[0]);
+      state.stack[0] = num;
+      state.entryBuffer = '';
+      render();
+    }
+  });
+
+  const setOpen = (open) => {
+    widget.classList.toggle('is-hidden', !open);
+    launcher.setAttribute('aria-expanded', String(open));
+    if (open) widget.focus();
+  };
+
+  launcher.addEventListener('click', () => setOpen(widget.classList.contains('is-hidden')));
+  closeBtn.addEventListener('click', () => setOpen(false));
+  minBtn.addEventListener('click', () => widget.classList.toggle('is-minimized'));
+
+  document.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    const isTyping =
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      Boolean(e.target && e.target.isContentEditable);
+    if (isTyping) return;
+
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      setOpen(widget.classList.contains('is-hidden'));
+    }
+  });
+  opacityInput.addEventListener('input', () => {
+    state.opacity = Number(opacityInput.value);
+    savePersisted();
+    render();
+  });
+
+  widget.addEventListener('focusin', () => widget.classList.add('is-kbd-active'));
+  widget.addEventListener('focusout', (e) => {
+    if (!widget.contains(e.relatedTarget)) widget.classList.remove('is-kbd-active');
+  });
+
+  // Arrastar pela barra superior
+  let drag = null;
+  titlebar.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const rect = widget.getBoundingClientRect();
+    drag = { offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top };
+    titlebar.setPointerCapture(e.pointerId);
+  });
+
+  titlebar.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const maxX = window.innerWidth - widget.offsetWidth - 8;
+    const maxY = window.innerHeight - widget.offsetHeight - 8;
+    const left = Math.min(Math.max(8, e.clientX - drag.offsetX), Math.max(8, maxX));
+    const top = Math.min(Math.max(8, e.clientY - drag.offsetY), Math.max(8, maxY));
+    widget.style.left = `${left}px`;
+    widget.style.top = `${top}px`;
+    widget.style.right = 'auto';
+  });
+
+  const endDrag = () => { drag = null; };
+  titlebar.addEventListener('pointerup', endDrag);
+  titlebar.addEventListener('pointercancel', endDrag);
+
+  // Atalhos de teclado quando o widget está focado
+  widget.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') {
+      e.preventDefault();
+      keypad.querySelector(`[data-digit="${e.key}"]`)?.click();
+    } else if (e.key === '.' || e.key === ',') {
+      e.preventDefault();
+      handleAction('dot');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAction('enter');
+    } else if (e.key === '+') { e.preventDefault(); handleAction('add'); }
+    else if (e.key === '-') { e.preventDefault(); handleAction('sub'); }
+    else if (e.key === '*') { e.preventDefault(); handleAction('mul'); }
+    else if (e.key === '/') { e.preventDefault(); handleAction('div'); }
+    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
+  });
+
+  loadPersisted();
+  renderHistory();
+  render();
+})();
+</script>
 </body>
 </html>
