@@ -8690,5 +8690,64 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
   }
 })();
 </script>
+<script>
+  (() => {
+    const TAB_SELECTOR = '[role="tab"], .tab-btn, .nav-tab';
+
+    function getVisibleTabs() {
+      return [...document.querySelectorAll(TAB_SELECTOR)].filter(
+        (el) => !el.disabled && el.offsetParent !== null
+      );
+    }
+
+    function getCurrentIndex(tabs) {
+      const idx = tabs.findIndex(
+        (t) =>
+          t.classList.contains('active') ||
+          t.getAttribute('aria-selected') === 'true'
+      );
+      return idx === -1 ? 0 : idx;
+    }
+
+    function activateTab(tab) {
+      if (!tab) return;
+      tab.click();
+      tab.focus({ preventScroll: true });
+    }
+
+    function isTypingContext(target) {
+      if (!target) return false;
+      const tag = target.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target.isContentEditable
+      );
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || isTypingContext(e.target)) return;
+
+      const tabs = getVisibleTabs();
+      if (!tabs.length) return;
+
+      if (/^[1-9]$/.test(e.key)) {
+        e.preventDefault();
+        const index = e.key === '9' ? tabs.length - 1 : Number(e.key) - 1;
+        if (tabs[index]) activateTab(tabs[index]);
+        return;
+      }
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        activateTab(tabs[(getCurrentIndex(tabs) + 1) % tabs.length]);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        activateTab(tabs[(getCurrentIndex(tabs) - 1 + tabs.length) % tabs.length]);
+      }
+    });
+  })();
+</script>
 </body>
 </html>
