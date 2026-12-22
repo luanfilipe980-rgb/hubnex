@@ -1327,8 +1327,10 @@ body {
   width: 100%;
 }
 
-.section-title-text { display: table-cell; text-align: left; }
-.section-action-btn { display: table-cell; text-align: right; }
+.section-title-text { display: table-cell; text-align: left; vertical-align: middle; }
+.section-action-btn { display: table-cell; text-align: right; vertical-align: middle; }
+.prazo-mode-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 7pt; font-weight: 600; color: #0369a1; cursor: pointer; user-select: none; }
+.prazo-mode-toggle input { width: auto; cursor: pointer; accent-color: #0284c7; }
 
 .btn-add { background: #475569; color: #ffffff; border: none; padding: 2pt 6pt; font-size: 7pt; font-weight: 600; border-radius: 3pt; cursor: pointer; }
 .btn-add:hover { background: #334155; }
@@ -1474,7 +1476,7 @@ body {
 @media print {
   body { background: #ffffff; padding: 0; }
   .container { box-shadow: none; padding: 0; max-width: 100%; }
-  .actions, .btn-add, .btn-remove, .col-action { display: none !important; }
+  .actions, .btn-add, .btn-remove, .col-action, .prazo-mode-toggle { display: none !important; }
   .client-field input, .unified-table input { border: none; background: transparent; padding: 0; font-size: 9pt; }
   .unified-table .taxa-display { border: none; background: transparent; padding: 0; font-size: 9pt; }
   .troco-value-box { border: 1pt solid #93c5fd; background: #ffffff; }
@@ -1563,7 +1565,8 @@ body {
     <!-- 2. Nova Proposta Unificada -->
     <div class=&quot;new-proposal-section&quot;>
       <div class=&quot;section-header-title&quot; style=&quot;color: #0369a1; border-bottom-color: #bae6fd; margin-bottom: 4pt;&quot;>
-        <span>2. Nova Proposta Unificada (Portabilidade / Refinanciamento)</span>
+        <span class=&quot;section-title-text&quot;><span>2. Nova Proposta Unificada (Portabilidade / Refinanciamento)</span></span>
+        <span class=&quot;section-action-btn&quot;><label class=&quot;prazo-mode-toggle&quot;><input type=&quot;checkbox&quot; id=&quot;toggle-fix-vp-on-prazo&quot; checked /><span>Ao mudar prazo, ajustar parcela (manter taxa e VP)</span></label></span>
       </div>
 
       <table class=&quot;unified-table&quot; style=&quot;table-layout: fixed;&quot;>
@@ -1587,7 +1590,7 @@ body {
               <div class=&quot;taxa-display align-right&quot; id=&quot;novo-taxa-aa&quot;>0,00% a.a.</div>
             </td>
             <td class=&quot;align-right&quot;>
-              <input type=&quot;number&quot; id=&quot;prazo-novo&quot; class=&quot;align-right&quot; value=&quot;40&quot; step=&quot;1&quot;>
+              <input type=&quot;number&quot; id=&quot;prazo-novo&quot; class=&quot;align-right&quot; value=&quot;40&quot; step=&quot;1&quot; min=&quot;1&quot;>
             </td>
           </tr>
         </tbody>
@@ -1702,6 +1705,7 @@ body {
   <script>
 const LOGO_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAAiCAMAAAADHEfaAAAAA3NCSVQICAjb4U/gAAAASFBMVEVHcEwCKE1jZGMBJ05iZGJiZGIsP1YAKE8FKU4BKE5jY2MAIFA2RlhiY2JiY2IBJ08BKE8BJ05gYGACJ04AJk1iY2ICKE9jZGMoWZQ9AAAAFnRSTlMAZj+lgbwgQMF/mxAwYNvw4NAQj1DwYlmwJQAABQJJREFUWIXtmemyrCgMgEEERVHEjfd/00kgLPZ6f/T0VN+aVJ1qEcR8SUjAw3wR2a7sU9KdWZZecPWxif9QdqHxZ529b+DXDN7Pn6NjBrg6vOg2e57im3hKL+cZ4Fgb4RibvB8++Iqe4BgbxXla/sGp30gHr76FY4eXH3xFgWMM6M79g3O/k+0eTv5rcNiw4wcnfyPdPVwVlqppGlONDtemaS5TrDCouTarpXWBUzlQ8NUgb0hHGFK9X0Hzzao19ZB7OOM99TbSz5g+Kb+s0+zDTe+PqcwmZykPfwxrfkbCXx5wgcPAdFFtba1Na5CSahyn82XXO4G+1tEEfDl74c6+y6POvjzR0xBIIuf2FG72pFjrUeGUX1aE8gySKaD4NAa6W+zEHBubgVvNnmBv4BADVTXOwl3lzjMYcnQJGvtON0ZD4PrEMSI2HTqxs1FhnClnJxcuIWPxmLf4Y7h1SF4BqqCf9EdoK6Qb5BS7ZDIAXQyHiR3xaZWz0hWOkVdctK5JekC8LgXORBhS0QVWUNkkjUOHriLcBb9tZCAbrXGFG9p2mJPFwYNz6sh3ksMk3WtyCIflqDI0PjU9grOhuSeorKAoeVSIqLulthqjninYRHT3aLM9TJhNkYvhlf0juAH0l5QcBpPVZFekck+SAUiGEq6K4vQWLjZ3Tpkkw6m0gNiYVBfs+lzKLDtB6Bx+IlCatAN6CIdUDeC19azP4JpIcKn3c3Fkvn4Il6WElsgJpSeCut6PEM7VdXBqdt14szV4ChfMX9Op4TncdGMInweEwc0DmpRCopgCl4JqtCkb1o912bEsrFtalTGU+bV2Gvccrra/muZ5fg7XXuHMDVz7AK5KHLuwokoKtJSi44ojaWwNt1BfCuWlCmCzLW55AZdTXiMPWHgvwvIGTt3ATfdwJi16qHMOFl5d02NXdNytTS6es6kvWqArscCXRatXYclWn2pXKN+v4S47tfdhqSkqO2tDRFVwOFIxTnptdU9QM9dBRrUyuU4kbCiJOk70HI5FOHlXCu7gjL9my7nMAdvvWCavcBQx5q4UMMr2C+UGfl6zZZVQqpqIoTymGjIur0oBKaZCQOVMKJ/DVZUv3U5Nk5x6gYPipUipkSAr//SwG0tq4y603kZWdZCXhzCU9VLu72SIB3C0fmALtYb6PBCqN8/gpuvJdp2zJ4dkqxquS6/vCU7USwm1K/n/2lXVQfB+yY4wUfI1hvxO09h7uKiYOYL5AepQuC/O+QX9tGbVp3Qxk4FVfDa6u8kPwesd6cItZQtcUbjf0EKcS5XGl5JKw3ZTxL5RRZV5MkEJha46Q0FHD9d7r1PB39O2BuBgL980wzFHk4OfjkHOBpmGVq0NjpB4mmmmA8caovOyhX3b0ZJlBhgxHTk+8ThsN73zbSlfGTDo3OYEKuR09havC/eIBwKhtRbR/NyekF5HiOz6ENaXpQlr7ly23o0KTxKamd3hsQMt0cggbZsehS10PMiYGX9N7MeNM12Rj3DL5udhik7FcxE283rZehRQkl9SO7y336MPXT6cdwurpRMWjSCoX214nHH8UrGrOsCUoCAFOyya3tzXwf1fSq/fj/lV4d/8BPFl4eff6Tijue6rPcivyNTiGbjlW5Ann3cwU+SK8UMi40f6vv4GdCs7fm7nv8cWCuE7OKhRX9XpY/JncD8q/8P9qvzVcFMbhOsgX//3I8g/4O1p6Cl5fzQAAAAASUVORK5CYII=';
 let isTrocoManual = false;
+let lockedVP = null;
 
 let currentContracts = [
   { banco: 'Banco Santander', parcela: 1850.00, taxa: 1.70, prazo: 40 },
@@ -1762,6 +1766,13 @@ function calculateVP(pmt, i, n) {
   return pmt * ((1 - Math.pow(1 + rate, -n)) / rate);
 }
 
+function calculatePMT(pv, i, n) {
+  if (n <= 0) return 0;
+  if (i <= 0) return pv / n;
+  const rate = i / 100;
+  return pv * (rate / (1 - Math.pow(1 + rate, -n)));
+}
+
 function monthlyToAnnual(monthlyRate) {
   if (monthlyRate <= 0) return 0;
   return (Math.pow(1 + (monthlyRate / 100), 12) - 1) * 100;
@@ -1813,10 +1824,8 @@ function removeContractRow(index) {
   }
 }
 
-function recalculate(isManualTrocoInput = false) {
-  if (isManualTrocoInput) {
-    isTrocoManual = true;
-  }
+function recalculate(options = {}) {
+  const { fromPrazoChange = false } = options;
 
   let totalParcelaAtual = 0;
   let totalSaldoDevedorAtual = 0;
@@ -1844,14 +1853,24 @@ function recalculate(isManualTrocoInput = false) {
   document.getElementById('saldo-devedor-total').textContent = formatMoney(totalSaldoDevedorAtual);
   document.getElementById('total-pago-geral-atual').textContent = formatMoney(totalPagoGeralAtual);
 
-  const pmtNovo = parseCurrency(document.getElementById('parcela-nova').value);
+  const parcelaNovaInput = document.getElementById('parcela-nova');
   const taxaNova = parseFloat(document.getElementById('taxa-nova').value) || 0;
   const prazoNovo = parseInt(document.getElementById('prazo-novo').value, 10) || 0;
+  const fixVpOnPrazo = document.getElementById('toggle-fix-vp-on-prazo')?.checked;
+  let pmtNovo = parseCurrency(parcelaNovaInput.value);
+  let novoCapFinanciado = 0;
+  if (fromPrazoChange && fixVpOnPrazo && lockedVP !== null && prazoNovo > 0) {
+    novoCapFinanciado = lockedVP;
+    pmtNovo = calculatePMT(novoCapFinanciado, taxaNova, prazoNovo);
+    parcelaNovaInput.value = formatMoneyNumber(pmtNovo);
+  } else {
+    novoCapFinanciado = calculateVP(pmtNovo, taxaNova, prazoNovo);
+    lockedVP = novoCapFinanciado;
+  }
 
   const taxaNovaAa = monthlyToAnnual(taxaNova);
   document.getElementById('novo-taxa-aa').textContent = `${formatPercent(taxaNovaAa)} a.a.`;
 
-  const novoCapFinanciado = calculateVP(pmtNovo, taxaNova, prazoNovo);
   const totalPagoNovo = pmtNovo * prazoNovo;
   const diffPrazo = prazoNovo - maiorPrazoAtual;
 
@@ -1970,7 +1989,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (prazoNovoEl) {
     prazoNovoEl.addEventListener('input', () => {
       isTrocoManual = false;
-      recalculate();
+      recalculate({ fromPrazoChange: true });
     });
   }
 
@@ -2128,8 +2147,10 @@ body {
   width: 100%;
 }
 
-.section-title-text { display: table-cell; text-align: left; }
-.section-action-btn { display: table-cell; text-align: right; }
+.section-title-text { display: table-cell; text-align: left; vertical-align: middle; }
+.section-action-btn { display: table-cell; text-align: right; vertical-align: middle; }
+.prazo-mode-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 7pt; font-weight: 600; color: #631532; cursor: pointer; user-select: none; }
+.prazo-mode-toggle input { width: auto; cursor: pointer; accent-color: #631532; }
 
 .btn-add { background: #631532; color: #ffffff; border: none; padding: 2pt 6pt; font-size: 7pt; font-weight: 600; border-radius: 3pt; cursor: pointer; }
 .btn-add:hover { background: #4a0e24; }
@@ -2278,7 +2299,7 @@ body {
 @media print {
   body { background: #ffffff; padding: 0; }
   .container { box-shadow: none; padding: 0; max-width: 100%; }
-  .actions, .btn-add, .btn-remove, .col-action { display: none !important; }
+  .actions, .btn-add, .btn-remove, .col-action, .prazo-mode-toggle { display: none !important; }
   .client-field input, .unified-table input { border: none; background: transparent; padding: 0; font-size: 9pt; }
   .unified-table .taxa-display { border: none; background: transparent; padding: 0; font-size: 9pt; }
   .troco-value-box { border: 1pt solid #631532; background: #ffffff; }
@@ -2398,7 +2419,8 @@ body {
 
       <div class=&quot;new-proposal-section&quot;>
         <div class=&quot;section-header-title&quot; style=&quot;color: #631532; border-bottom-color: #e2c2ce; margin-bottom: 4pt;&quot;>
-          <span>2. Nova Proposta Unificada — Banco PINE (Portabilidade / Refinanciamento)</span>
+          <span class=&quot;section-title-text&quot;><span>2. Nova Proposta Unificada — Banco PINE (Portabilidade / Refinanciamento)</span></span>
+          <span class=&quot;section-action-btn&quot;><label class=&quot;prazo-mode-toggle&quot;><input type=&quot;checkbox&quot; id=&quot;toggle-fix-vp-on-prazo&quot; checked /><span>Ao mudar prazo, ajustar parcela (manter taxa e VP)</span></label></span>
         </div>
 
         <table class=&quot;unified-table&quot; style=&quot;table-layout: fixed;&quot;>
@@ -2422,7 +2444,7 @@ body {
                 <div class=&quot;taxa-display align-right&quot; id=&quot;novo-taxa-aa&quot;>0,00% a.a.</div>
               </td>
               <td class=&quot;align-right&quot;>
-                <input type=&quot;number&quot; id=&quot;prazo-novo&quot; class=&quot;align-right&quot; value=&quot;40&quot; step=&quot;1&quot;>
+                <input type=&quot;number&quot; id=&quot;prazo-novo&quot; class=&quot;align-right&quot; value=&quot;40&quot; step=&quot;1&quot; min=&quot;1&quot;>
               </td>
             </tr>
           </tbody>
@@ -2549,6 +2571,7 @@ body {
   </div>
   <script>
 let isTrocoManual = false;
+let lockedVP = null;
 
 let currentContracts = [
   { banco: &#39;Banco Santander&#39;, parcela: 1850.00, taxa: 1.70, prazo: 40 },
@@ -2602,6 +2625,13 @@ function calculateVP(pmt, i, n) {
   return pmt * ((1 - Math.pow(1 + rate, -n)) / rate);
 }
 
+function calculatePMT(pv, i, n) {
+  if (n &lt;= 0) return 0;
+  if (i &lt;= 0) return pv / n;
+  const rate = i / 100;
+  return pv * (rate / (1 - Math.pow(1 + rate, -n)));
+}
+
 function monthlyToAnnual(monthlyRate) {
   if (monthlyRate &lt;= 0) return 0;
   return (Math.pow(1 + (monthlyRate / 100), 12) - 1) * 100;
@@ -2653,8 +2683,8 @@ function removeContractRow(index) {
   }
 }
 
-function recalculate(isManualTrocoInput = false) {
-  if (isManualTrocoInput) isTrocoManual = true;
+function recalculate(options = {}) {
+  const { fromPrazoChange = false } = options;
 
   let totalParcelaAtual = 0;
   let totalSaldoDevedorAtual = 0;
@@ -2682,14 +2712,24 @@ function recalculate(isManualTrocoInput = false) {
   document.getElementById(&#39;saldo-devedor-total&#39;).textContent = formatMoney(totalSaldoDevedorAtual);
   document.getElementById(&#39;total-pago-geral-atual&#39;).textContent = formatMoney(totalPagoGeralAtual);
 
-  const pmtNovo = parseCurrency(document.getElementById(&#39;parcela-nova&#39;).value);
+  const parcelaNovaInput = document.getElementById(&#39;parcela-nova&#39;);
   const taxaNova = parseFloat(document.getElementById(&#39;taxa-nova&#39;).value) || 0;
   const prazoNovo = parseInt(document.getElementById(&#39;prazo-novo&#39;).value, 10) || 0;
+  const fixVpOnPrazo = document.getElementById(&#39;toggle-fix-vp-on-prazo&#39;)?.checked;
+  let pmtNovo = parseCurrency(parcelaNovaInput.value);
+  let novoCapFinanciado = 0;
+  if (fromPrazoChange &amp;&amp; fixVpOnPrazo &amp;&amp; lockedVP !== null &amp;&amp; prazoNovo &gt; 0) {
+    novoCapFinanciado = lockedVP;
+    pmtNovo = calculatePMT(novoCapFinanciado, taxaNova, prazoNovo);
+    parcelaNovaInput.value = formatMoneyNumber(pmtNovo);
+  } else {
+    novoCapFinanciado = calculateVP(pmtNovo, taxaNova, prazoNovo);
+    lockedVP = novoCapFinanciado;
+  }
 
   const taxaNovaAa = monthlyToAnnual(taxaNova);
   document.getElementById(&#39;novo-taxa-aa&#39;).textContent = `${formatPercent(taxaNovaAa)} a.a.`;
 
-  const novoCapFinanciado = calculateVP(pmtNovo, taxaNova, prazoNovo);
   const totalPagoNovo = pmtNovo * prazoNovo;
   const diffPrazo = prazoNovo - maiorPrazoAtual;
 
@@ -2807,7 +2847,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
   if (prazoNovoEl) {
     prazoNovoEl.addEventListener(&#39;input&#39;, () =&gt; {
       isTrocoManual = false;
-      recalculate();
+      recalculate({ fromPrazoChange: true });
     });
   }
 
