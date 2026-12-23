@@ -8093,6 +8093,7 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, () =&gt; {
           widget.classList.toggle('is-kbd-active', active);
           kbdBadge.textContent = active ? 'Teclado Ativo' : 'Teclado Inativo';
         };
+        widget.__hp12cSetKbdActive = setKbdActive;
 
         const applyUiState = () => {
           widget.classList.toggle('is-hidden', !uiState.open);
@@ -8622,7 +8623,9 @@ launcher.addEventListener('click', () => {
         });
 
         document.addEventListener('keydown', (e) => {
-          if (!uiState.open || !kbdActive) return;
+          const isWidgetOpen = !widget.classList.contains('is-hidden') && !widget.classList.contains('is-minimized');
+          const isKbdActive = kbdActive || widget.classList.contains('is-kbd-active');
+          if (!isWidgetOpen || !isKbdActive) return;
 
           const activeEl = document.activeElement;
           const isTypingInForm = activeEl && (
@@ -9214,18 +9217,51 @@ const setOpen = (open) => {
     widget.classList.toggle('is-hidden', !open);
     launcher.setAttribute('aria-expanded', String(open));
     if (open) {
+      if (!widget.hasAttribute('tabindex') || widget.getAttribute('tabindex') === '-1') {
+        widget.setAttribute('tabindex', '0');
+      }
+      const activeEl = document.activeElement;
+      if (activeEl) {
+        if (activeEl.tagName === 'IFRAME') {
+          try {
+            activeEl.contentDocument?.activeElement?.blur?.();
+          } catch (_) {}
+          activeEl.blur();
+        } else if (
+          activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' ||
+          activeEl.isContentEditable
+        ) {
+          activeEl.blur();
+        }
+      }
       widget.classList.remove('is-minimized');
-      widget.classList.add('is-kbd-active');
-      if (kbdBadge) kbdBadge.textContent = 'Teclado Ativo';
+      if (typeof widget.__hp12cSetKbdActive === 'function') {
+        widget.__hp12cSetKbdActive(true);
+      } else {
+        widget.classList.add('is-kbd-active');
+        if (kbdBadge) kbdBadge.textContent = 'Teclado Ativo';
+      }
       window.focus();
+      widget.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        if (!widget.classList.contains('is-hidden')) {
+          widget.focus({ preventScroll: true });
+        }
+      });
       setTimeout(() => {
         if (!widget.classList.contains('is-hidden')) {
           widget.focus({ preventScroll: true });
         }
       }, 0);
     } else {
-      widget.classList.remove('is-kbd-active');
-      if (kbdBadge) kbdBadge.textContent = 'Teclado Inativo';
+      if (typeof widget.__hp12cSetKbdActive === 'function') {
+        widget.__hp12cSetKbdActive(false);
+      } else {
+        widget.classList.remove('is-kbd-active');
+        if (kbdBadge) kbdBadge.textContent = 'Teclado Inativo';
+      }
       widget.blur();
     }
   };
