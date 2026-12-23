@@ -9215,14 +9215,6 @@ const setOpen = (open) => {
     launcher.setAttribute('aria-expanded', String(open));
     if (open) {
       widget.classList.remove('is-minimized');
-      const activateFocus = () => {
-        if (widget.classList.contains('is-hidden')) return;
-        widget.focus({ preventScroll: true });
-        widget.classList.add('is-kbd-active');
-      };
-      activateFocus();
-      requestAnimationFrame(activateFocus);
-      setTimeout(activateFocus, 30);
       widget.classList.add('is-kbd-active');
       if (kbdBadge) kbdBadge.textContent = 'Teclado Ativo';
       window.focus();
@@ -9242,8 +9234,6 @@ launcher.addEventListener('click', () => setOpen(true));
 closeBtn.addEventListener('click', () => setOpen(false));
 minBtn.addEventListener('click', () => widget.classList.toggle('is-minimized'));
 
-document.addEventListener('keydown', (e) => {
-  if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC') {
 const handleAltCShortcut = (e) => {
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
     e.preventDefault();
@@ -9252,7 +9242,6 @@ const handleAltCShortcut = (e) => {
     const shouldOpen = widget.classList.contains('is-hidden');
     setOpen(shouldOpen);
   }
-}, true);
 };
 
 document.addEventListener('keydown', handleAltCShortcut, true);
