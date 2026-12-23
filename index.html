@@ -9210,6 +9210,7 @@ launcher.addEventListener('click', () => {
   });
 
 const setOpen = (open) => {
+    const kbdBadge = document.getElementById('hp12cKbdBadge');
     widget.classList.toggle('is-hidden', !open);
     launcher.setAttribute('aria-expanded', String(open));
     if (open) {
@@ -9222,8 +9223,17 @@ const setOpen = (open) => {
       activateFocus();
       requestAnimationFrame(activateFocus);
       setTimeout(activateFocus, 30);
+      widget.classList.add('is-kbd-active');
+      if (kbdBadge) kbdBadge.textContent = 'Teclado Ativo';
+      window.focus();
+      setTimeout(() => {
+        if (!widget.classList.contains('is-hidden')) {
+          widget.focus({ preventScroll: true });
+        }
+      }, 0);
     } else {
       widget.classList.remove('is-kbd-active');
+      if (kbdBadge) kbdBadge.textContent = 'Teclado Inativo';
       widget.blur();
     }
   };
@@ -9234,6 +9244,8 @@ minBtn.addEventListener('click', () => widget.classList.toggle('is-minimized'));
 
 document.addEventListener('keydown', (e) => {
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC') {
+const handleAltCShortcut = (e) => {
+  if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
     e.preventDefault();
     e.stopImmediatePropagation();
 
@@ -9241,6 +9253,32 @@ document.addEventListener('keydown', (e) => {
     setOpen(shouldOpen);
   }
 }, true);
+};
+
+document.addEventListener('keydown', handleAltCShortcut, true);
+
+const bindAltCToIframe = (iframe) => {
+  if (!iframe) return;
+  const attach = () => {
+    try {
+      const iframeDoc = iframe.contentDocument;
+      if (iframeDoc && !iframeDoc.__hp12cAltCBound) {
+        iframeDoc.__hp12cAltCBound = true;
+        iframeDoc.addEventListener('keydown', handleAltCShortcut, true);
+      }
+    } catch (_) {}
+  };
+  attach();
+  iframe.addEventListener('load', attach);
+};
+
+[
+  'eccpCalculatorFrame',
+  'eccpPineCalculatorFrame',
+  'ddcContractFrame',
+  'ddcContractFramePine',
+  'calcPctSheetFrame'
+].forEach((id) => bindAltCToIframe(document.getElementById(id)));
   opacityInput.addEventListener('input', () => {
     state.opacity = Number(opacityInput.value);
     savePersisted();
